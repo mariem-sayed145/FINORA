@@ -449,20 +449,3 @@ Attributes: invoice (R), amount (>0), payment date, method (**TBD** list), refer
 | DM-OQ-20 | Polymorphic vs dedicated link tables (documents, CRM activities) | §3.3, 3.6 |
 | DM-OQ-21 | Opening balances / legacy migration | A-09 |
 | DM-OQ-22 | Journal entry numbering scheme and invoice number gaps | SRS-JE-008, SRS-INV-010 |
-
----
-
-## 17. Final Consistency Check (both documents)
-
-1. Every BR-FR group has SRS requirements (SRS §27) and data support (§15 above).
-2. Each SRS requirement traces to a BRD requirement or is flagged as a technical Recommendation/TBD.
-3. Every entity is justified by a requirement; conditional entities (FiscalPeriod, NotificationPreference, ReportRun, AIResult, AnomalyFlag, TaskStatusHistory) are marked conditional; TaskAssignment and AccountBalance/Ledger tables are deliberately **not** created.
-4. Financial calculations are consistent: Total = Subtotal + Tax − Discount; Remaining = Total − Σ payments; Σ debit = Σ credit.
-5. Accounting is the trusted source: ledger and balances derive solely from Posted lines; reports derive from them; AI uses backend-calculated results only.
-6. AI never persists as financial truth; AI persistence is minimal and conditional.
-7. SignalR requirements correspond to the BRD notification catalog; persistence supports reconnection.
-8. MediatR/CQRS requirements correspond to BRD command/query examples.
-9. Audit covers financial operations, permissions, and contracts; audit writes are transactional with financial operations (Recommendation).
-10. Authorization/data-scope fields exist on entities so scope can be enforced for queries, real-time, and AI.
-11. Proposed rules (posted-entry immutability, payment ≤ balance, invoice immutability after issue) remain **Proposed/TBD**.
-12. No code, SQL, or final ERD is included; ERD can be built from §3–§5 once the TBD items in §16 and SRS §28 are resolved.
