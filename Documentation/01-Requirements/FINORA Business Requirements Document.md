@@ -1138,9 +1138,3 @@ All dashboards display only authorized data. UI design is out of BRD scope.
 | OQ-18 | Which task statuses and contract/invoice states are final? | §12 | Product owner |
 | OQ-19 | Are accounting periods closed/locked? | BRP-11 | Finance |
 | OQ-20 | Are availability and performance targets defined? | §15 | Team / supervisor |
-
----
-
-### Final Quality Check (summary)
-
-All 21 business areas are covered; roles are consistent across Sections 7, 8, and 13; the lifecycle is consistent in Sections 2, 11, 21, and 28; accounting is the trusted source and AI is advisory only; real-time notifications have triggers, recipients, and reasons; business events have outcomes; audit covers financial operations; commands and queries are separated at the business level; SignalR and MediatR appear only as implementation technologies in Section 27; unknowns are marked TBD; requirements are testable via Section 22; the system is presented as one integrated ERP.
