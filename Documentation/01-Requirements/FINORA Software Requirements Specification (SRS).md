@@ -764,18 +764,3 @@ Mapped scenarios: *Invalid input* (400), *Missing data* (400), *Unauthorized* (4
 | SRS-TBD-16 | Audit framework, retention, and reviewer roles | OQ-17 |
 | SRS-TBD-17 | Currency, tax model, rounding | OQ-16 |
 | SRS-TBD-18 | Localization/time zone | Not in BRD |
-
----
-
-## 29. SRS Consistency Check
-
-1. BRD functional requirements BR-FR-001–076 each map to ≥1 SRS requirement (§27).
-2. Each SRS requirement references a BRD item or is a necessary technical consequence (e.g., idempotency, concurrency) flagged as Recommendation/TBD.
-3. Accounting remains the source of truth (SRS-ACC-001); reports consume ledger/reconciled data (§16).
-4. AI is read-only and numerically constrained (SRS-AI-001, 004, 009).
-5. Real-time requirements map to N-01…N-18 (§18); chat remains Won't Have.
-6. MediatR/CQRS supports defined commands/queries (§19).
-7. Audit covers financial operations (SRS-AUD-002).
-8. Authorization protects financial and AI data (SRS-AUTHZ-005/006; SRS-AI-002).
-9. Proposed rules (BRP-01, etc.) remain marked Proposed/TBD; no silent promotions.
-10. No code, SQL, or ERD included.
