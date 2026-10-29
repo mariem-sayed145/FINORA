@@ -1,11 +1,8 @@
-using System.Text.Json;
 using ERP.API.Extensions;
 using ERP.Application;
 using ERP.Infrastructure;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Seeding;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 var builder = WebApplication.CreateBuilder(args);
 
