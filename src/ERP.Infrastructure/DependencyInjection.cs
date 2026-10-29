@@ -1,4 +1,5 @@
 using ERP.Infrastructure.Persistence.Context;
+using ERP.Infrastructure.Persistence.Interceptors;
 using ERP.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -12,6 +13,10 @@ public static class DependencyInjection
     {
         services.AddDbContext<FinoraDbContext>(options => 
             options.UseSqlServer(configuration.GetConnectionString("FinoraConnection"))
+                .AddInterceptors(
+                    new SoftDeleteInterceptor() , 
+                    new CreatedAtInterceptor()
+                    ,new ModifiedAtInterceptor())
             );
 
         services.AddScoped<IEntitySeeding, AccountSeeding>();
