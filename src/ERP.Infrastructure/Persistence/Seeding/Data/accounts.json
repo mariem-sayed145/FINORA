@@ -1,0 +1,23 @@
+[
+  { "id": "10000000-0000-0000-0000-000000000001", "code": "1000", "name": "Assets", "accountType": "Asset", "description": "Top-level asset accounts", "isActive": true },
+  { "id": "10000000-0000-0000-0000-000000000002", "code": "2000", "name": "Liabilities", "accountType": "Liability", "description": "Top-level liability accounts", "isActive": true },
+  { "id": "10000000-0000-0000-0000-000000000003", "code": "3000", "name": "Equity", "accountType": "Equity", "description": "Top-level equity accounts", "isActive": true },
+  { "id": "10000000-0000-0000-0000-000000000004", "code": "4000", "name": "Revenue", "accountType": "Revenue", "description": "Top-level revenue accounts", "isActive": true },
+  { "id": "10000000-0000-0000-0000-000000000005", "code": "5000", "name": "Expenses", "accountType": "Expense", "description": "Top-level expense accounts", "isActive": true },
+  { "id": "10000000-0000-0000-0000-000000000011", "code": "1100", "name": "Cash and Cash Equivalents", "accountType": "Asset", "description": "Cash and bank balances", "isActive": true, "parentCode": "1000" },
+  { "id": "10000000-0000-0000-0000-000000000012", "code": "1200", "name": "Accounts Receivable", "accountType": "Asset", "description": "Amounts due from clients", "isActive": true, "parentCode": "1000" },
+  { "id": "10000000-0000-0000-0000-000000000013", "code": "1300", "name": "Other Current Assets", "accountType": "Asset", "description": "Other short-term assets", "isActive": true, "parentCode": "1000" },
+  { "id": "10000000-0000-0000-0000-000000000021", "code": "2100", "name": "Accounts Payable", "accountType": "Liability", "description": "Amounts due to suppliers", "isActive": true, "parentCode": "2000" },
+  { "id": "10000000-0000-0000-0000-000000000022", "code": "2200", "name": "Accrued Expenses", "accountType": "Liability", "description": "Expenses incurred but not yet paid", "isActive": true, "parentCode": "2000" },
+  { "id": "10000000-0000-0000-0000-000000000023", "code": "2300", "name": "Taxes Payable", "accountType": "Liability", "description": "Taxes payable; configure to local tax rules", "isActive": true, "parentCode": "2000" },
+  { "id": "10000000-0000-0000-0000-000000000031", "code": "3100", "name": "Owner's Equity", "accountType": "Equity", "description": "Owner or shareholder contributions", "isActive": true, "parentCode": "3000" },
+  { "id": "10000000-0000-0000-0000-000000000032", "code": "3200", "name": "Retained Earnings", "accountType": "Equity", "description": "Accumulated retained earnings", "isActive": true, "parentCode": "3000" },
+  { "id": "10000000-0000-0000-0000-000000000041", "code": "4100", "name": "Professional Services Revenue", "accountType": "Revenue", "description": "Revenue from professional services", "isActive": true, "parentCode": "4000" },
+  { "id": "10000000-0000-0000-0000-000000000042", "code": "4200", "name": "Other Revenue", "accountType": "Revenue", "description": "Revenue not classified as professional services", "isActive": true, "parentCode": "4000" },
+  { "id": "10000000-0000-0000-0000-000000000051", "code": "5100", "name": "Salaries and Benefits", "accountType": "Expense", "description": "Employee compensation and benefits", "isActive": true, "parentCode": "5000" },
+  { "id": "10000000-0000-0000-0000-000000000052", "code": "5200", "name": "Office and Facilities", "accountType": "Expense", "description": "Office supplies, rent, and facilities", "isActive": true, "parentCode": "5000" },
+  { "id": "10000000-0000-0000-0000-000000000053", "code": "5300", "name": "Travel and Transportation", "accountType": "Expense", "description": "Business travel and transportation", "isActive": true, "parentCode": "5000" },
+  { "id": "10000000-0000-0000-0000-000000000054", "code": "5400", "name": "Technology and Software", "accountType": "Expense", "description": "Software subscriptions and technology costs", "isActive": true, "parentCode": "5000" },
+  { "id": "10000000-0000-0000-0000-000000000055", "code": "5500", "name": "Professional and Administrative Fees", "accountType": "Expense", "description": "Professional, legal, and administrative fees", "isActive": true, "parentCode": "5000" },
+  { "id": "10000000-0000-0000-0000-000000000056", "code": "5900", "name": "Other Operating Expenses", "accountType": "Expense", "description": "Other operating expenses", "isActive": true, "parentCode": "5000" }
+]
