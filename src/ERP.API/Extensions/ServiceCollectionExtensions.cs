@@ -1,3 +1,4 @@
+using ERP.API.HealthChecks;
 using ERP.Application.Services.Implementations.Accounting;
 using ERP.Application.Services.Interfaces.Accounting;
 
@@ -14,4 +15,13 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
+    public static IServiceCollection AddAppHealthChecks(this IServiceCollection services)
+    {
+        services.AddHealthChecks()
+            .AddCheck<DatabaseHealthCheck>("database", tags: ["ready"]);
+
+        return services;
+    }
+
+    
 }
