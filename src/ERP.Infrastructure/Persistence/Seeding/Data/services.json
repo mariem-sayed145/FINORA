@@ -1,0 +1,6 @@
+[
+  { "id": "20000000-0000-0000-0000-000000000001", "code": "SVC-ACCOUNTING", "name": "Accounting Services", "description": "Accounting and bookkeeping services", "category": "Accounting", "isActive": true },
+  { "id": "20000000-0000-0000-0000-000000000002", "code": "SVC-CONSULTING", "name": "Consulting Services", "description": "Business and financial consulting services", "category": "Consulting", "isActive": true },
+  { "id": "20000000-0000-0000-0000-000000000003", "code": "SVC-TAX", "name": "Tax Services", "description": "Tax preparation and advisory services", "category": "Tax", "isActive": true },
+  { "id": "20000000-0000-0000-0000-000000000004", "code": "SVC-AUDIT", "name": "Audit Services", "description": "Audit and assurance services", "category": "Audit", "isActive": true }
+]
