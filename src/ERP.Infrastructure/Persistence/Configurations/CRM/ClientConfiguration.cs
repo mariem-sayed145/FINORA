@@ -52,6 +52,9 @@ public class ClientConfiguration : AuditableEntityConfiguration<Client>
             .HasDefaultValue(true)
             .IsRequired();
 
+        builder.Property(c => c.OriginOpportunityId)
+            .IsRequired(false);
+
         // Soft Delete
         SoftDeletableConfiguration.Configure(builder);
 
@@ -61,6 +64,10 @@ public class ClientConfiguration : AuditableEntityConfiguration<Client>
         builder.HasIndex(c => c.TaxNumber);
 
         builder.HasIndex(c => c.Email);
+
+        builder.HasIndex(c => c.OriginOpportunityId)
+            .IsUnique()
+            .HasFilter("[OriginOpportunityId] IS NOT NULL");
 
         // Client -> Contracts
         builder.HasMany(c => c.Contracts)
@@ -73,6 +80,13 @@ public class ClientConfiguration : AuditableEntityConfiguration<Client>
         builder.HasMany(c => c.Opportunities)
             .WithOne(o => o.Client)
             .HasForeignKey(o => o.ClientId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Client -> Origin Opportunity
+        builder.HasOne<Opportunity>()
+            .WithMany()
+            .HasForeignKey(c => c.OriginOpportunityId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }
