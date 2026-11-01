@@ -1,5 +1,6 @@
 using ERP.Domain.Entities.CRM;
 using ERP.Domain.Entities.Organization;
+using ERP.Domain.Entities.Services;
 using ERP.Infrastructure.Persistence.Configurations.Base;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -81,5 +82,27 @@ public class OpportunityConfiguration
             .HasForeignKey(o => o.OwnerId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+        
+        // Opportunity -> Service
+        builder.HasMany(opportunity => opportunity.ServiceInterests)
+            .WithMany(service => service.Opportunities)
+            .UsingEntity<Dictionary<string, object>>(
+                "OpportunityServiceInterest",
+                service => service
+                    .HasOne<Service>()
+                    .WithMany()
+                    .HasForeignKey("ServiceId")
+                    .OnDelete(DeleteBehavior.Restrict),
+                opportunity => opportunity
+                    .HasOne<Opportunity>()
+                    .WithMany()
+                    .HasForeignKey("OpportunityId")
+                    .OnDelete(DeleteBehavior.Cascade),
+                join =>
+                {
+                    join.ToTable("OpportunityServiceInterests");
+                    join.HasKey("OpportunityId", "ServiceId");
+                    join.HasIndex("ServiceId");
+                });
     }
 }

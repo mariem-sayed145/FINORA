@@ -26,7 +26,8 @@ public static class DependencyInjection
         services.AddScoped<IEntitySeeding, ExpenseCategorySeeding>();
         services.AddScoped<DatabaseSeeder>();
         services.AddScoped<ILeadRepository, LeadRepository>();
-
+        services.AddScoped<IOpportunityRepository, OpportunityRepository>();
+        services.AddScoped<IClientRepository, ClientRepository>();
         return services;
     }
 }

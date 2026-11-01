@@ -13,6 +13,7 @@ public class Client : AuditableEntity , ISoftDeletable
     public string? Address { get; set; }
     public string? Industry { get; set; }
     public bool IsActive { get; set; } = true;
+    public Guid? OriginOpportunityId { get; set; }
     
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
