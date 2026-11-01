@@ -2,8 +2,7 @@ namespace ERP.Domain.Enums;
 
 public enum OpportunityStage
 {
-    New,
-    Qualification,
+    Open,
     Proposal,
     Negotiation,
     Won,
