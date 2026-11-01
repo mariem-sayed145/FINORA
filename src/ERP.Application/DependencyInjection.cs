@@ -1,3 +1,6 @@
+using ERP.Application.Mapping.CRM;
+using ERP.Application.Services.Implementations.CRM;
+using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ERP.Application;
@@ -6,7 +9,9 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        // Application layer service registrations (MediatR, FluentValidation, Behaviors, etc.) will be added in subsequent phases.
+        services.AddAutoMapper(cfg => {} 
+            , typeof(LeadMappingProfile).Assembly);
+        services.AddScoped<ILeadServices, LeadServices>();
         return services;
     }
 }
