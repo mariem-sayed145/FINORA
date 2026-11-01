@@ -12,6 +12,7 @@ public static class DependencyInjection
         services.AddAutoMapper(cfg => {} 
             , typeof(LeadMappingProfile).Assembly);
         services.AddScoped<ILeadServices, LeadServices>();
+        services.AddScoped<IOpportunityServices, OpportunityServices>();
         return services;
     }
 }
