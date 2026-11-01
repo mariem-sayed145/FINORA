@@ -1,5 +1,7 @@
+using ERP.Application.Repositories.CRM;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Interceptors;
+using ERP.Infrastructure.Persistence.Repositories.CRM;
 using ERP.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -23,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<IEntitySeeding, ServiceSeeding>();
         services.AddScoped<IEntitySeeding, ExpenseCategorySeeding>();
         services.AddScoped<DatabaseSeeder>();
+        services.AddScoped<ILeadRepository, LeadRepository>();
 
         return services;
     }
