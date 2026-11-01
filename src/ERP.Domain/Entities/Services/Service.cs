@@ -1,4 +1,5 @@
 using ERP.Domain.Common;
+using ERP.Domain.Entities.CRM;
 
 namespace ERP.Domain.Entities.Services;
 
@@ -17,5 +18,8 @@ public class Service : AuditableEntity , ISoftDeletable
     
     public ICollection<ContractService> ContractServices { get; set; }
         = new List<ContractService>();
+
+    public ICollection<Opportunity> Opportunities { get; set; }
+        = new List<Opportunity>();
 
 }
