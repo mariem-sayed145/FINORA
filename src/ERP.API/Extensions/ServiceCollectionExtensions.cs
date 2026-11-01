@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ERP.API.HealthChecks;
 namespace ERP.API.Extensions;
 
@@ -6,8 +7,12 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddApiServices(
         this IServiceCollection services)
     {
-        services.AddControllers();
-        services.AddEndpointsApiExplorer();
+        services.AddControllers()
+            .AddJsonOptions(options =>
+            {
+                options.JsonSerializerOptions.Converters.Add(
+                    new JsonStringEnumConverter());
+            });        services.AddEndpointsApiExplorer();
         services.AddSwaggerGen();
 
         return services;
