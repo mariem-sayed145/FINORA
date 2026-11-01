@@ -646,6 +646,9 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("OriginOpportunityId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -673,6 +676,10 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.HasIndex("IsDeleted");
 
                     b.HasIndex("Name");
+
+                    b.HasIndex("OriginOpportunityId")
+                        .IsUnique()
+                        .HasFilter("[OriginOpportunityId] IS NOT NULL");
 
                     b.HasIndex("TaxNumber");
 
@@ -1865,6 +1872,21 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("OpportunityServiceInterest", b =>
+                {
+                    b.Property<Guid>("OpportunityId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ServiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("OpportunityId", "ServiceId");
+
+                    b.HasIndex("ServiceId");
+
+                    b.ToTable("OpportunityServiceInterests", (string)null);
+                });
+
             modelBuilder.Entity("ERP.Domain.Entities.Accounting.Account", b =>
                 {
                     b.HasOne("ERP.Domain.Entities.Accounting.Account", "ParentAccount")
@@ -1949,6 +1971,14 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Invoice");
+                });
+
+            modelBuilder.Entity("ERP.Domain.Entities.CRM.Client", b =>
+                {
+                    b.HasOne("ERP.Domain.Entities.CRM.Opportunity", null)
+                        .WithMany()
+                        .HasForeignKey("OriginOpportunityId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.CRM.CrmActivity", b =>
@@ -2186,6 +2216,21 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Contract");
 
                     b.Navigation("Service");
+                });
+
+            modelBuilder.Entity("OpportunityServiceInterest", b =>
+                {
+                    b.HasOne("ERP.Domain.Entities.CRM.Opportunity", null)
+                        .WithMany()
+                        .HasForeignKey("OpportunityId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ERP.Domain.Entities.Services.Service", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.Accounting.Account", b =>
