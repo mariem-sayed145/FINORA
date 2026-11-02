@@ -649,6 +649,9 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid?>("OriginOpportunityId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("OwnerId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("PhoneNumber")
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
@@ -680,6 +683,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.HasIndex("OriginOpportunityId")
                         .IsUnique()
                         .HasFilter("[OriginOpportunityId] IS NOT NULL");
+
+                    b.HasIndex("OwnerId");
 
                     b.HasIndex("TaxNumber");
 
@@ -1979,6 +1984,13 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("OriginOpportunityId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ERP.Domain.Entities.Organization.Employee", "Owner")
+                        .WithMany()
+                        .HasForeignKey("OwnerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Owner");
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.CRM.CrmActivity", b =>
