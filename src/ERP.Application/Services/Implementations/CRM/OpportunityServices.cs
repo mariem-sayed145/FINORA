@@ -512,9 +512,6 @@ public class OpportunityServices : IOpportunityServices
         string? phone,
         CancellationToken cancellationToken)
     {
-        var normalizedCompanyName = NormalizeText(companyName);
-        var normalizedEmail = NormalizeText(email);
-        var normalizedPhone = NormalizePhone(phone);
         var clients = await _clientRepository.GetAllAsync(
             cancellationToken: cancellationToken);
 
@@ -522,26 +519,8 @@ public class OpportunityServices : IOpportunityServices
 
         foreach (var client in clients)
         {
-            var matchedOn = new List<string>();
-
-            if (normalizedCompanyName is not null &&
-                (NormalizeText(client.Name) == normalizedCompanyName ||
-                 NormalizeText(client.LegalName) == normalizedCompanyName))
-            {
-                matchedOn.Add("companyName");
-            }
-
-            if (normalizedEmail is not null &&
-                NormalizeText(client.Email) == normalizedEmail)
-            {
-                matchedOn.Add("email");
-            }
-
-            if (normalizedPhone is not null &&
-                NormalizePhone(client.PhoneNumber) == normalizedPhone)
-            {
-                matchedOn.Add("phone");
-            }
+            var matchedOn = ClientIdentityMatcher.GetMatchedAttributes(
+                client, companyName, email, phone);
 
             if (matchedOn.Count > 0)
             {
@@ -637,18 +616,5 @@ public class OpportunityServices : IOpportunityServices
                     .OrderByDescending(opportunity => opportunity.CreatedAt)
                     .ThenByDescending(opportunity => opportunity.Id)
         };
-    }
-    private static string? NormalizeText(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToUpperInvariant();
-    }
-
-    private static string? NormalizePhone(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-            return null;
-
-        var digits = new string(value.Where(char.IsDigit).ToArray());
-        return digits.Length == 0 ? null : digits;
     }
 }
