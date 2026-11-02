@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<ILeadRepository, LeadRepository>();
         services.AddScoped<IOpportunityRepository, OpportunityRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<ICrmActivityRepository, CrmActivityRepository>();
         return services;
     }
 }
