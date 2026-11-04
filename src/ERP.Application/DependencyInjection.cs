@@ -4,6 +4,8 @@ using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.Extensions.DependencyInjection;
 using ERP.Application.Services.Implementations.Operations;
 using ERP.Application.Services.Interfaces.Operations;
+using ERP.Application.Services.Implementations.Notifications;
+using ERP.Application.Services.Interfaces.Notifications;
 
 namespace ERP.Application;
 
@@ -23,6 +25,7 @@ public static class DependencyInjection
         services.AddScoped<ICrmActivityServices, CrmActivityServices>();
         services.AddScoped<IAssignmentServices, AssignmentServices>();
         services.AddScoped<ITaskItemServices, TaskItemServices>();
+        services.AddScoped<INotificationServices, NotificationServices>();
         return services;
     }
 }
