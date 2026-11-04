@@ -10,6 +10,8 @@ using ERP.Application.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Application.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
+using ERP.Application.Services.Documents;
+using ERP.Infrastructure.Services.Documents;
 
 namespace ERP.Infrastructure;
 
@@ -35,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<ICrmActivityRepository, CrmActivityRepository>();
         services.AddScoped<IAssignmentRepository, AssignmentRepository>();
         services.AddScoped<ITaskItemRepository, TaskItemRepository>();
+        services.AddScoped<IFileStorage, LocalFileStorage>();
+        services.AddScoped<IDocumentService, DocumentService>(); 
         return services;
     }
 }

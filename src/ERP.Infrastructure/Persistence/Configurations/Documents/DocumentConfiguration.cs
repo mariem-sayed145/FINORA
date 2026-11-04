@@ -45,6 +45,10 @@ public class DocumentConfiguration : AuditableEntityConfiguration<Document>
             .HasMaxLength(2000)
             .IsRequired(false);
 
+        builder.Property(x => x.Category)
+            .HasMaxLength(100)
+            .IsRequired();
+
         // Soft Delete
         SoftDeletableConfiguration.Configure(builder);
 
