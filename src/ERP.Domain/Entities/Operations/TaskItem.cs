@@ -21,4 +21,7 @@ public class TaskItem : AuditableEntity
     public Employee? Assignee { get; set; }
 
     public ICollection<Timesheet> Timesheets { get; set; } = new List<Timesheet>();
+
+    public ICollection<TaskStatusHistory> StatusHistory { get; set; }
+    = new List<TaskStatusHistory>();
 }

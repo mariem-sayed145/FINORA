@@ -1428,10 +1428,49 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.ToTable("TaskItems", null, t =>
                         {
-                            t.HasCheckConstraint("CK_TaskItems_CompletedAt", "[CompletedAt] IS NULL OR [Status] = 'Done'");
+                            t.HasCheckConstraint("CK_TaskItems_CompletedAt", "[CompletedAt] IS NULL OR [Status] = 'Completed'");
 
                             t.HasCheckConstraint("CK_TaskItems_Title_NotEmpty", "LEN(LTRIM(RTRIM([Title]))) > 0");
                         });
+                });
+
+            modelBuilder.Entity("ERP.Domain.Entities.Operations.TaskStatusHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ChangedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ChangedByEmployeeId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Comment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("NewStatus")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("PreviousStatus")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid>("TaskItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ChangedAt");
+
+                    b.HasIndex("ChangedByEmployeeId");
+
+                    b.HasIndex("TaskItemId");
+
+                    b.ToTable("TaskStatusHistory", (string)null);
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.Operations.Timesheet", b =>
@@ -2146,6 +2185,24 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Assignment");
                 });
 
+            modelBuilder.Entity("ERP.Domain.Entities.Operations.TaskStatusHistory", b =>
+                {
+                    b.HasOne("ERP.Domain.Entities.Organization.Employee", "ChangedByEmployee")
+                        .WithMany()
+                        .HasForeignKey("ChangedByEmployeeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ERP.Domain.Entities.Operations.TaskItem", "TaskItem")
+                        .WithMany("StatusHistory")
+                        .HasForeignKey("TaskItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ChangedByEmployee");
+
+                    b.Navigation("TaskItem");
+                });
+
             modelBuilder.Entity("ERP.Domain.Entities.Operations.Timesheet", b =>
                 {
                     b.HasOne("ERP.Domain.Entities.Organization.Employee", "Employee")
@@ -2300,6 +2357,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ERP.Domain.Entities.Operations.TaskItem", b =>
                 {
+                    b.Navigation("StatusHistory");
+
                     b.Navigation("Timesheets");
                 });
 
