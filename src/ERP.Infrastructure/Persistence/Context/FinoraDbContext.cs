@@ -37,6 +37,7 @@ public class FinoraDbContext : DbContext
     public DbSet<Assignment> Assignments => Set<Assignment>();
     public DbSet<TaskItem> TaskItems => Set<TaskItem>();
     public DbSet<Timesheet> Timesheets => Set<Timesheet>();
+    public DbSet<TaskStatusHistory> TaskStatusHistories => Set<TaskStatusHistory>();
 
     // Documents
     public DbSet<Document> Documents => Set<Document>();

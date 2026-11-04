@@ -20,7 +20,7 @@ public class TaskItemConfiguration
 
             table.HasCheckConstraint(
                 "CK_TaskItems_CompletedAt",
-                "[CompletedAt] IS NULL OR [Status] = 'Done'");
+                "[CompletedAt] IS NULL OR [Status] = 'Completed'");
         });
 
         builder.Property(t => t.Title)

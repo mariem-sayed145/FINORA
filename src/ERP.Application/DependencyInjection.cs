@@ -22,6 +22,7 @@ public static class DependencyInjection
         services.AddScoped<IClientServices, ClientServices>();
         services.AddScoped<ICrmActivityServices, CrmActivityServices>();
         services.AddScoped<IAssignmentServices, AssignmentServices>();
+        services.AddScoped<ITaskItemServices, TaskItemServices>();
         return services;
     }
 }

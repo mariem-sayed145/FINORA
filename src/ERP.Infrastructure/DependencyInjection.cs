@@ -8,6 +8,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ERP.Application.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
+using ERP.Application.Repositories.Operations;
+using ERP.Infrastructure.Persistence.Repositories.Operations;
 
 namespace ERP.Infrastructure;
 
@@ -32,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<ICrmActivityRepository, CrmActivityRepository>();
         services.AddScoped<IAssignmentRepository, AssignmentRepository>();
+        services.AddScoped<ITaskItemRepository, TaskItemRepository>();
         return services;
     }
 }
