@@ -4,6 +4,7 @@ public enum AssignmentStatus
 {
     Planned,
     InProgress,
+    OnHold,
     Completed,
     Cancelled
 }

@@ -2,6 +2,8 @@ using ERP.Application.Mapping.CRM;
 using ERP.Application.Services.Implementations.CRM;
 using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.Extensions.DependencyInjection;
+using ERP.Application.Services.Implementations.Operations;
+using ERP.Application.Services.Interfaces.Operations;
 
 namespace ERP.Application;
 
@@ -19,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<IOpportunityServices, OpportunityServices>();
         services.AddScoped<IClientServices, ClientServices>();
         services.AddScoped<ICrmActivityServices, CrmActivityServices>();
+        services.AddScoped<IAssignmentServices, AssignmentServices>();
         return services;
     }
 }

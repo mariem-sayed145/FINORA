@@ -6,6 +6,8 @@ using ERP.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using ERP.Application.Repositories.Operations;
+using ERP.Infrastructure.Persistence.Repositories.Operations;
 
 namespace ERP.Infrastructure;
 
@@ -29,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IOpportunityRepository, OpportunityRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<ICrmActivityRepository, CrmActivityRepository>();
+        services.AddScoped<IAssignmentRepository, AssignmentRepository>();
         return services;
     }
 }
