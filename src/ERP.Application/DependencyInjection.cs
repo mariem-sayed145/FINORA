@@ -9,10 +9,16 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
-        services.AddAutoMapper(cfg => {} 
-            , typeof(LeadMappingProfile).Assembly);
+        services.AddAutoMapper(cfg =>
+        {
+            cfg.AddProfile<LeadMappingProfile>();
+            cfg.AddProfile<OpportunityMappingProfile>();
+            cfg.AddProfile<ClientMappingProfile>();
+        });
         services.AddScoped<ILeadServices, LeadServices>();
         services.AddScoped<IOpportunityServices, OpportunityServices>();
+        services.AddScoped<IClientServices, ClientServices>();
+        services.AddScoped<ICrmActivityServices, CrmActivityServices>();
         return services;
     }
 }

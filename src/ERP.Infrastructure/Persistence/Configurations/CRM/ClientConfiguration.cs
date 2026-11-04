@@ -1,5 +1,6 @@
 
 using ERP.Domain.Entities.CRM;
+using ERP.Domain.Entities.Organization;
 using ERP.Infrastructure.Persistence.Configurations.Base;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -55,6 +56,9 @@ public class ClientConfiguration : AuditableEntityConfiguration<Client>
         builder.Property(c => c.OriginOpportunityId)
             .IsRequired(false);
 
+        builder.Property(c => c.OwnerId)
+            .IsRequired(false);
+
         // Soft Delete
         SoftDeletableConfiguration.Configure(builder);
 
@@ -68,6 +72,8 @@ public class ClientConfiguration : AuditableEntityConfiguration<Client>
         builder.HasIndex(c => c.OriginOpportunityId)
             .IsUnique()
             .HasFilter("[OriginOpportunityId] IS NOT NULL");
+
+        builder.HasIndex(c => c.OwnerId);
 
         // Client -> Contracts
         builder.HasMany(c => c.Contracts)
@@ -87,6 +93,12 @@ public class ClientConfiguration : AuditableEntityConfiguration<Client>
         builder.HasOne<Opportunity>()
             .WithMany()
             .HasForeignKey(c => c.OriginOpportunityId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(c => c.Owner)
+            .WithMany()
+            .HasForeignKey(c => c.OwnerId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }
