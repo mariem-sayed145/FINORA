@@ -9,6 +9,7 @@ public static class AssignmentErrors
 
     public const string ContractNotFound = "Assignment.ContractNotFound";
     public const string ContractNotActive = "Assignment.ContractNotActive";
+    public const string ContractedServiceNotFound = "Assignment.ContractedServiceNotFound";
 
     public const string ManagerNotFound = "Assignment.ManagerNotFound";
     public const string ManagerNotActive = "Assignment.ManagerNotActive";

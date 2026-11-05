@@ -20,6 +20,16 @@ public interface IAssignmentRepository : IGenericRepository<Assignment>
         Guid contractId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> ContractedServiceIsAvailableForContractAsync(
+        Guid contractId,
+        Guid contractedServiceId,
+        CancellationToken cancellationToken = default);
+
+    Task<bool> HasOpenAssignmentsForContractServiceAsync(
+        Guid contractId,
+        Guid contractedServiceId,
+        CancellationToken cancellationToken = default);
+
     Task<bool> ManagerIsActiveAsync(
         Guid managerId,
         CancellationToken cancellationToken = default);

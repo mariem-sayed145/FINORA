@@ -64,6 +64,10 @@ public class ContractConfiguration : AuditableEntityConfiguration<Contract>
             .HasMaxLength(4000)
             .IsRequired(false);
 
+        builder.Property(c => c.TerminationReason)
+            .HasMaxLength(1000)
+            .IsRequired(false);
+
         // Client: Required
         builder.HasOne(c => c.Client)
             .WithMany(cl => cl.Contracts)

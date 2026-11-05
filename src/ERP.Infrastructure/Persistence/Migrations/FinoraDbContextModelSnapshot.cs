@@ -1304,6 +1304,9 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("ContractId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("ContractServiceId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -1348,6 +1351,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ContractId");
+
+                    b.HasIndex("ContractServiceId");
 
                     b.HasIndex("ManagerId");
 
@@ -1747,6 +1752,10 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(30)
                         .HasColumnType("nvarchar(30)");
 
+                    b.Property<string>("TerminationReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<string>("Terms")
                         .HasMaxLength(4000)
                         .HasColumnType("nvarchar(4000)");
@@ -1821,6 +1830,13 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("ServiceId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("Pending");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1911,7 +1927,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("IsDeleted");
 
-                    b.HasIndex("Name");
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Services", null, t =>
                         {
@@ -2156,6 +2173,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ERP.Domain.Entities.Operations.Assignment", b =>
                 {
+                    b.HasOne("ERP.Domain.Entities.Services.ContractService", "ContractService")
+                        .WithMany("Assignments")
+                        .HasForeignKey("ContractServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ERP.Domain.Entities.Services.Contract", "Contract")
                         .WithMany("Assignments")
                         .HasForeignKey("ContractId")
@@ -2168,6 +2190,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("Contract");
+
+                    b.Navigation("ContractService");
 
                     b.Navigation("Manager");
                 });
@@ -2393,6 +2417,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("ERP.Domain.Entities.Services.Service", b =>
                 {
                     b.Navigation("ContractServices");
+                });
+
+            modelBuilder.Entity("ERP.Domain.Entities.Services.ContractService", b =>
+                {
+                    b.Navigation("Assignments");
                 });
 #pragma warning restore 612, 618
         }

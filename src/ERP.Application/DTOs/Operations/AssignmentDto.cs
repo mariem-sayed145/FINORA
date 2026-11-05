@@ -13,6 +13,7 @@ public sealed class AssignmentDto
     public DateOnly? DueDate { get; set; }
 
     public Guid ContractId { get; set; }
+    public Guid? ContractServiceId { get; set; }
     public string? ContractNumber { get; set; }
     public string? ContractTitle { get; set; }
 

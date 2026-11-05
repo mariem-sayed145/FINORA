@@ -218,6 +218,7 @@ public sealed class AssignmentsController : ControllerBase
             AssignmentErrors.NotFound => NotFound(new { error }),
 
             AssignmentErrors.ContractNotFound or
+            AssignmentErrors.ContractedServiceNotFound or
             AssignmentErrors.ManagerNotFound => NotFound(new { error }),
 
             AssignmentErrors.VersionConflict => Conflict(new { error }),
