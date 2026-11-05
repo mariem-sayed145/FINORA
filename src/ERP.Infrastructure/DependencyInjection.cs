@@ -8,8 +8,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ERP.Application.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
-using ERP.Application.Repositories.Operations;
-using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Application.Services.Documents;
 using ERP.Infrastructure.Services.Documents;
 using ERP.Application.Repositories.Notifications;
@@ -43,6 +41,8 @@ public static class DependencyInjection
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
+        services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
+
         return services;
     }
 }

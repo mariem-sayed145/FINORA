@@ -7,6 +7,7 @@ using ERP.Application.Services.Interfaces.Operations;
 using ERP.Application.Services.Implementations.Notifications;
 using ERP.Application.Services.Interfaces.Notifications;
 
+
 namespace ERP.Application;
 
 public static class DependencyInjection
@@ -26,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<IAssignmentServices, AssignmentServices>();
         services.AddScoped<ITaskItemServices, TaskItemServices>();
         services.AddScoped<INotificationServices, NotificationServices>();
+        services.AddScoped<ITimeSheetServices, TimeSheetServices>();
+
         return services;
     }
 }
