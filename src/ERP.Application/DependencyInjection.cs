@@ -34,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IServiceServices, ServiceServices>();
         services.AddScoped<IContractServices, ContractServices>();
         services.AddScoped<IServiceContractServices, ServiceContractServices>();
+        services.AddScoped<ITimeSheetServices, TimeSheetServices>();
         return services;
     }
 }
