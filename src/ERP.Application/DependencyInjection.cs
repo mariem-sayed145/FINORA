@@ -10,6 +10,7 @@ using ERP.Application.Services.Implementations.Services;
 using ERP.Application.Services.Interfaces.Notifications;
 using ERP.Application.Services.Interfaces.Services;
 
+
 namespace ERP.Application;
 
 public static class DependencyInjection
