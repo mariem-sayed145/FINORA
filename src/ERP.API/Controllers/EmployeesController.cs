@@ -1,0 +1,77 @@
+﻿using ERP.Application.DTOs.Organization;
+using ERP.Application.Services.Interfaces.Organization;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace ERP.API.Controllers;
+
+[ApiController]
+[Route("api/v1/employees")]
+[Authorize]
+public class EmployeesController : ControllerBase
+{
+    private readonly IEmployeeService _employeeService;
+
+    public EmployeesController(IEmployeeService employeeService)
+    {
+        _employeeService = employeeService;
+    }
+
+    [HttpGet]
+    [Authorize(Policy = "Organization.Employees.Read")]
+    public async Task<IActionResult> GetAll(
+        [FromQuery] GetEmployeesQueryDto query,
+        CancellationToken cancellationToken)
+    {
+        var result = await _employeeService.GetAllAsync(query, cancellationToken);
+        return Ok(result);
+    }
+
+    [HttpGet("{id:guid}")]
+    [Authorize(Policy = "Organization.Employees.Read")]
+    public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _employeeService.GetByIdAsync(id, cancellationToken);
+        return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Data);
+    }
+
+    [HttpPost]
+    [Authorize(Policy = "Organization.Employees.Create")]
+    public async Task<IActionResult> Create(
+        [FromBody] CreateEmployeeRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _employeeService.CreateAsync(request, cancellationToken);
+        if (result.IsFailure)
+            return BadRequest(new { error = result.Error });
+
+        return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
+    }
+
+    [HttpPut("{id:guid}")]
+    [Authorize(Policy = "Organization.Employees.Update")]
+    public async Task<IActionResult> Update(
+        Guid id,
+        [FromBody] UpdateEmployeeRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        var result = await _employeeService.UpdateAsync(id, request, cancellationToken);
+        return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok(result.Data);
+    }
+
+    [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Policy = "Organization.Employees.Activate")]
+    public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _employeeService.DeactivateAsync(id, cancellationToken);
+        return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
+    }
+
+    [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = "Organization.Employees.Activate")]
+    public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _employeeService.ActivateAsync(id, cancellationToken);
+        return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
+    }
+}
