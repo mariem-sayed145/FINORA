@@ -1,4 +1,5 @@
 using ERP.Domain.Entities.Services;
+using ERP.Domain.Enums;
 using ERP.Infrastructure.Persistence.Configurations.Base;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -30,6 +31,12 @@ public class ContractServiceConfiguration : AuditableEntityConfiguration<Contrac
         builder.Property(cs => cs.Description)
             .HasMaxLength(2000)
             .IsRequired(false);
+
+        builder.Property(cs => cs.Status)
+            .HasConversion<string>()
+            .HasMaxLength(30)
+            .HasDefaultValue(ContractedServiceStatus.Pending)
+            .IsRequired();
 
         // Contract: Required
         builder.HasOne(cs => cs.Contract)

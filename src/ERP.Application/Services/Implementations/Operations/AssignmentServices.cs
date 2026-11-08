@@ -58,6 +58,11 @@ public sealed class AssignmentServices : IAssignmentServices
         if (dto.ContractId == Guid.Empty)
             return Failure(AssignmentErrors.ContractRequired);
 
+        if (dto.ContractServiceId == Guid.Empty ||
+            !await _repository.ContractedServiceIsAvailableForContractAsync(
+                dto.ContractId, dto.ContractServiceId, cancellationToken))
+            return Failure(AssignmentErrors.ContractedServiceNotFound);
+
         if (dto.StartDate.HasValue &&
             dto.DueDate.HasValue &&
             dto.DueDate.Value < dto.StartDate.Value)
@@ -99,6 +104,7 @@ public sealed class AssignmentServices : IAssignmentServices
             StartDate = dto.StartDate,
             DueDate = dto.DueDate,
             ContractId = dto.ContractId,
+            ContractServiceId = dto.ContractServiceId,
             ManagerId = dto.ManagerId,
             Status = AssignmentStatus.Planned,
             CreatedAt = DateTime.UtcNow
@@ -475,6 +481,7 @@ public sealed class AssignmentServices : IAssignmentServices
             DueDate = assignment.DueDate,
 
             ContractId = assignment.ContractId,
+            ContractServiceId = assignment.ContractServiceId,
             ContractNumber = assignment.Contract?.ContractNumber,
             ContractTitle = assignment.Contract?.Title,
 

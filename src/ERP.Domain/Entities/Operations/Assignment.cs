@@ -16,6 +16,9 @@ public class Assignment : AuditableEntity
     public Guid ContractId { get; set; }
     public Contract Contract { get; set; } = null!;
 
+    public Guid? ContractServiceId { get; set; }
+    public ContractService? ContractService { get; set; }
+
     public Guid? ManagerId { get; set; }
     public Employee? Manager { get; set; }
 

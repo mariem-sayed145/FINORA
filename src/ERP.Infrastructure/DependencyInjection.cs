@@ -1,7 +1,9 @@
 using ERP.Application.Repositories.CRM;
+using ERP.Application.Repositories.Audit;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Interceptors;
 using ERP.Infrastructure.Persistence.Repositories.CRM;
+using ERP.Infrastructure.Persistence.Repositories.Audit;
 using ERP.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -11,7 +13,9 @@ using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Application.Services.Documents;
 using ERP.Infrastructure.Services.Documents;
 using ERP.Application.Repositories.Notifications;
+using ERP.Application.Repositories.Services;
 using ERP.Infrastructure.Persistence.Repositories.Notifications;
+using ERP.Infrastructure.Persistence.Repositories.Services;
 
 namespace ERP.Infrastructure;
 
@@ -41,8 +45,10 @@ public static class DependencyInjection
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
-        services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
-
+        services.AddScoped<IServiceServices, ServiceServices>();
+        services.AddScoped<IContractServices, ContractServices>();
+        services.AddScoped<IServiceContractServices, ServiceContractServices>();
+        services.AddScoped<ITimeSheetServices, TimeSheetServices>();
         return services;
     }
 }
