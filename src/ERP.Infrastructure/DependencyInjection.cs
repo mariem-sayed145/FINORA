@@ -45,10 +45,11 @@ public static class DependencyInjection
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
-        services.AddScoped<IServiceServices, ServiceServices>();
-        services.AddScoped<IContractServices, ContractServices>();
-        services.AddScoped<IServiceContractServices, ServiceContractServices>();
-        services.AddScoped<ITimeSheetServices, TimeSheetServices>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddScoped<IContractRepository, ContractRepository>();
+        services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
+        services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
         return services;
     }
 }
