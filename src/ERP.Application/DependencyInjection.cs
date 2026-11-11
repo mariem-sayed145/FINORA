@@ -5,8 +5,10 @@ using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.Extensions.DependencyInjection;
 using ERP.Application.Services.Implementations.Operations;
 using ERP.Application.Services.Interfaces.Operations;
+using ERP.Application.Services.Implementations.Audit;
 using ERP.Application.Services.Implementations.Notifications;
 using ERP.Application.Services.Implementations.Services;
+using ERP.Application.Services.Interfaces.Audit;
 using ERP.Application.Services.Interfaces.Notifications;
 using ERP.Application.Services.Interfaces.Services;
 
@@ -36,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IContractServices, ContractServices>();
         services.AddScoped<IServiceContractServices, ServiceContractServices>();
         services.AddScoped<ITimeSheetServices, TimeSheetServices>();
+        services.AddScoped<IAuditLogServices, AuditLogServices>();
         return services;
     }
 }
