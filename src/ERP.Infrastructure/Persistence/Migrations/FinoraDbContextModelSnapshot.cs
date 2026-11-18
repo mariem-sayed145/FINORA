@@ -375,10 +375,16 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ContractId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ContractedServiceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -441,9 +447,13 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignmentId");
+
                     b.HasIndex("ClientId");
 
                     b.HasIndex("ContractId");
+
+                    b.HasIndex("ContractedServiceId");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
@@ -1994,6 +2004,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ERP.Domain.Entities.Billing.Invoice", b =>
                 {
+                    b.HasOne("ERP.Domain.Entities.Operations.Assignment", "Assignment")
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ERP.Domain.Entities.CRM.Client", "Client")
                         .WithMany()
                         .HasForeignKey("ClientId")
@@ -2005,9 +2020,18 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ERP.Domain.Entities.Services.ContractService", "ContractedService")
+                        .WithMany()
+                        .HasForeignKey("ContractedServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Assignment");
+
                     b.Navigation("Client");
 
                     b.Navigation("Contract");
+
+                    b.Navigation("ContractedService");
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.Billing.InvoiceLine", b =>
@@ -2173,16 +2197,16 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ERP.Domain.Entities.Operations.Assignment", b =>
                 {
-                    b.HasOne("ERP.Domain.Entities.Services.ContractService", "ContractService")
-                        .WithMany("Assignments")
-                        .HasForeignKey("ContractServiceId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("ERP.Domain.Entities.Services.Contract", "Contract")
                         .WithMany("Assignments")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ERP.Domain.Entities.Services.ContractService", "ContractService")
+                        .WithMany("Assignments")
+                        .HasForeignKey("ContractServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("ERP.Domain.Entities.Organization.Employee", "Manager")
                         .WithMany()
@@ -2414,14 +2438,14 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Navigation("ContractServices");
                 });
 
-            modelBuilder.Entity("ERP.Domain.Entities.Services.Service", b =>
-                {
-                    b.Navigation("ContractServices");
-                });
-
             modelBuilder.Entity("ERP.Domain.Entities.Services.ContractService", b =>
                 {
                     b.Navigation("Assignments");
+                });
+
+            modelBuilder.Entity("ERP.Domain.Entities.Services.Service", b =>
+                {
+                    b.Navigation("ContractServices");
                 });
 #pragma warning restore 612, 618
         }
