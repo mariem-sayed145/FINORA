@@ -14,6 +14,9 @@ using ERP.Application.Services.Implementations.Notifications;
 using ERP.Application.Services.Implementations.Services;
 using ERP.Application.Services.Interfaces.Notifications;
 using ERP.Application.Services.Interfaces.Services;
+using ERP.Application.Mapping.Accounting;
+using ERP.Application.Services.Implementations.Accounting;
+using ERP.Application.Services.Interfaces.Accounting;
 
 
 namespace ERP.Application;
@@ -29,6 +32,7 @@ public static class DependencyInjection
             cfg.AddProfile<ClientMappingProfile>();
             cfg.AddProfile<ServiceMappingProfile>();
             cfg.AddProfile<ContractMappingProfile>();
+            cfg.AddProfile<AccountMappingProfile>();
         });
         services.AddScoped<ILeadServices, LeadServices>();
         services.AddScoped<IOpportunityServices, OpportunityServices>();
@@ -44,6 +48,11 @@ public static class DependencyInjection
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IDashboardServices, DashboardServices>();
         services.AddScoped<IReportServices, ReportServices>();
+        services.AddScoped<IAccountServices, AccountServices>();
+        services.AddScoped<IJournalEntryServices, JournalEntryServices>();
+        services.AddScoped<IJournalEntryLineServices, JournalEntryLineServices>();
+        services.AddScoped<ILedgerServices, LedgerServices>();
+        services.AddScoped<IReconciliationServices, ReconciliationServices>();
         return services;
     }
 }
