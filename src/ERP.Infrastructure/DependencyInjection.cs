@@ -16,6 +16,8 @@ using ERP.Application.Repositories.Notifications;
 using ERP.Application.Repositories.Services;
 using ERP.Infrastructure.Persistence.Repositories.Notifications;
 using ERP.Infrastructure.Persistence.Repositories.Services;
+using ERP.Application.Repositories.Billing;
+using ERP.Infrastructure.Persistence.Repositories.Billing;
 
 namespace ERP.Infrastructure;
 
@@ -50,6 +52,9 @@ public static class DependencyInjection
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
         services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
+        services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+        services.AddScoped<IInvoiceLineRepository, InvoiceLineRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
         return services;
     }
 }

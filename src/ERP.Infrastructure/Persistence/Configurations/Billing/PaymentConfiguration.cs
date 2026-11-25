@@ -64,11 +64,21 @@ public class PaymentConfiguration : AuditableEntityConfiguration<Payment>
 
         builder.HasIndex(p => p.ExternalReference);
 
+        builder.HasIndex(p => p.ReversalOfPaymentId);
+
         // Invoice relationship
         builder.HasOne(p => p.Invoice)
             .WithMany(i => i.Payments)
             .HasForeignKey(p => p.InvoiceId)
             .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Reversal self-reference (SRS-PAY-003): the reversal points at the
+        // original payment, which is never deleted.
+        builder.HasOne(p => p.ReversalOfPayment)
+            .WithMany(p => p.Reversals)
+            .HasForeignKey(p => p.ReversalOfPaymentId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
