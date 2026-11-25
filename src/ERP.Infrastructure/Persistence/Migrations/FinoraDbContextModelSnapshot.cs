@@ -323,6 +323,10 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -341,6 +345,9 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Payload")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("RetryCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -358,9 +365,13 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CorrelationId");
+
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("JobType", "Status");
+
+                    b.HasIndex("RequestedByUserId", "CreatedAt");
 
                     b.HasIndex("Status", "NextAttemptAt");
 
@@ -2173,16 +2184,16 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ERP.Domain.Entities.Operations.Assignment", b =>
                 {
-                    b.HasOne("ERP.Domain.Entities.Services.ContractService", "ContractService")
-                        .WithMany("Assignments")
-                        .HasForeignKey("ContractServiceId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
                     b.HasOne("ERP.Domain.Entities.Services.Contract", "Contract")
                         .WithMany("Assignments")
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ERP.Domain.Entities.Services.ContractService", "ContractService")
+                        .WithMany("Assignments")
+                        .HasForeignKey("ContractServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("ERP.Domain.Entities.Organization.Employee", "Manager")
                         .WithMany()
@@ -2414,14 +2425,14 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Navigation("ContractServices");
                 });
 
-            modelBuilder.Entity("ERP.Domain.Entities.Services.Service", b =>
-                {
-                    b.Navigation("ContractServices");
-                });
-
             modelBuilder.Entity("ERP.Domain.Entities.Services.ContractService", b =>
                 {
                     b.Navigation("Assignments");
+                });
+
+            modelBuilder.Entity("ERP.Domain.Entities.Services.Service", b =>
+                {
+                    b.Navigation("ContractServices");
                 });
 #pragma warning restore 612, 618
         }
