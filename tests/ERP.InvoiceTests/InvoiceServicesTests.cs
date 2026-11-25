@@ -396,6 +396,42 @@ public sealed class InvoiceServicesTests
         result.Data!.DaysOverdue.Should().BeGreaterThanOrEqualTo(10);
     }
 
+    // ---------- E116 list (regression: derived amounts must survive paging) ----------
+
+    [Fact]
+    public async Task GetAllAsync_ShouldRequestDetailsSoPaymentsAreLoaded()
+    {
+        var invoice = BuildInvoice(InvoiceStatus.PartiallyPaid);
+        invoice.Payments.Add(new Payment { Amount = 400m, Status = PaymentStatus.Completed });
+
+        _repository
+            .Setup(r => r.GetPagedWithDetailsAsync(
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<Expression<Func<Invoice, bool>>>(),
+                It.IsAny<Func<IQueryable<Invoice>, IOrderedQueryable<Invoice>>>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ERP.Application.Common.Models.PaginatedList<Invoice>(
+                new List<Invoice> { invoice }, 1, 1, 10));
+
+        var result = await CreateSut().GetAllAsync(new GetInvoicesQueryDto());
+
+        result.Items.Should().ContainSingle();
+        result.Items[0].TotalPaid.Should().Be(400m);
+        result.Items[0].RemainingBalance.Should().Be(600m);
+
+        // The plain generic overload does not include payments; using it here
+        // would silently report a zero balance for paid invoices.
+        _repository.Verify(
+            r => r.GetAllAsync(
+                It.IsAny<int>(),
+                It.IsAny<int>(),
+                It.IsAny<Expression<Func<Invoice, bool>>>(),
+                It.IsAny<Func<IQueryable<Invoice>, IOrderedQueryable<Invoice>>>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
     // ---------- E118 get ----------
 
     [Fact]

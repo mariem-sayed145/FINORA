@@ -48,14 +48,15 @@ public sealed class InvoiceServices : IInvoiceServices
         GetInvoicesQueryDto query,
         CancellationToken cancellationToken = default)
     {
-        var invoices = await _repository.GetAllAsync(
+        // Lines and payments are loaded by the repository so that the derived
+        // amounts (total paid, remaining balance) are correct in list responses.
+        var invoices = await _repository.GetPagedWithDetailsAsync(
             query.PageNumber,
             query.PageSize,
             BuildPredicate(query),
             items => ApplySorting(items, query.SortBy, query.Descending),
             cancellationToken);
 
-        // Payments are needed to derive TotalPaid/RemainingBalance on the list too.
         return new PaginatedList<InvoiceDto>(
             _mapper.Map<IReadOnlyList<InvoiceDto>>(invoices.Items),
             invoices.TotalCount,
