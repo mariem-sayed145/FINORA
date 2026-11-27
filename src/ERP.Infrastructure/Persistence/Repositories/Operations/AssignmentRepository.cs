@@ -60,6 +60,33 @@ public class AssignmentRepository
             cancellationToken);
     }
 
+    public Task<bool> ContractedServiceIsAvailableForContractAsync(
+        Guid contractId,
+        Guid contractedServiceId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.ContractServices.AnyAsync(
+            cs => cs.Id == contractedServiceId && cs.ContractId == contractId &&
+                  cs.Status != ContractedServiceStatus.Cancelled &&
+                  cs.Status != ContractedServiceStatus.Completed,
+            cancellationToken);
+    }
+
+    public Task<bool> HasOpenAssignmentsForContractServiceAsync(
+        Guid contractId,
+        Guid contractedServiceId,
+        CancellationToken cancellationToken = default)
+    {
+        return _context.Assignments.AnyAsync(
+            assignment => assignment.ContractId == contractId &&
+                (assignment.ContractServiceId == contractedServiceId ||
+                 assignment.ContractServiceId == null) &&
+                (assignment.Status == AssignmentStatus.Planned ||
+                 assignment.Status == AssignmentStatus.InProgress ||
+                 assignment.Status == AssignmentStatus.OnHold),
+            cancellationToken);
+    }
+
     public Task<bool> ManagerIsActiveAsync(
         Guid managerId,
         CancellationToken cancellationToken = default)

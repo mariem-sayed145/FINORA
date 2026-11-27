@@ -51,6 +51,13 @@ public class AssignmentConfiguration
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
+        // Contracted service: Optional for compatibility with existing assignments.
+        builder.HasOne(a => a.ContractService)
+            .WithMany(cs => cs.Assignments)
+            .HasForeignKey(a => a.ContractServiceId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
         // Manager: Optional
         builder.HasOne(a => a.Manager)
             .WithMany()
@@ -60,6 +67,7 @@ public class AssignmentConfiguration
 
         // Indexes
         builder.HasIndex(a => a.ContractId);
+        builder.HasIndex(a => a.ContractServiceId);
 
         builder.HasIndex(a => a.ManagerId);
 

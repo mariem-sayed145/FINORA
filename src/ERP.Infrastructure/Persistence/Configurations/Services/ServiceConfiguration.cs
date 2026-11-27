@@ -49,7 +49,8 @@ public class ServiceConfiguration : AuditableEntityConfiguration<Service>
         builder.HasIndex(s => s.Code)
             .IsUnique();
 
-        builder.HasIndex(s => s.Name);
+        builder.HasIndex(s => s.Name)
+            .IsUnique();
 
         builder.HasIndex(s => s.Category);
 

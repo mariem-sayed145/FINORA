@@ -6,5 +6,7 @@ public enum ContractStatus
     Active,
     Completed,
     Cancelled,
-    Expired
+    Expired,
+    Suspended,
+    Terminated
 }

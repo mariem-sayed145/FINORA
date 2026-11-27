@@ -16,6 +16,7 @@ public class Contract : AuditableEntity
     public decimal? ContractValue { get; set; }
     public string? CurrencyCode { get; set; }
     public string? Terms { get; set; }
+    public string? TerminationReason { get; set; }
 
     public Guid ClientId { get; set; }
     public Client Client { get; set; } = null!;

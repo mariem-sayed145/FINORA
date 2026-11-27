@@ -9,5 +9,6 @@ public sealed class CreateAssignmentDto
     public DateOnly? DueDate { get; set; }
 
     public Guid ContractId { get; set; }
+    public Guid ContractServiceId { get; set; }
     public Guid? ManagerId { get; set; }
 }

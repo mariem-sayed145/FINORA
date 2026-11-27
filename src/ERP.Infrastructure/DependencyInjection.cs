@@ -14,6 +14,15 @@ using ERP.Infrastructure.Persistence.Repositories.Identity;
 using ERP.Infrastructure.Persistence.Repositories.Notifications;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Organization;
+using ERP.Application.Repositories.Dashboards;
+using ERP.Application.Repositories.Reports;
+using ERP.Infrastructure.Persistence.Repositories.Dashboards;
+using ERP.Infrastructure.Persistence.Repositories.Reports;
+using ERP.Application.Repositories.Audit;
+using ERP.Infrastructure.Persistence.Context;
+using ERP.Infrastructure.Persistence.Interceptors;
+using ERP.Infrastructure.Persistence.Repositories.CRM;
+using ERP.Infrastructure.Persistence.Repositories.Audit;
 using ERP.Infrastructure.Persistence.Seeding;
 using ERP.Infrastructure.Services.Documents;
 using ERP.Infrastructure.Services.Identity;
@@ -22,6 +31,18 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
+using ERP.Application.Repositories.Operations;
+using ERP.Infrastructure.Persistence.Repositories.Operations;
+using ERP.Application.Services.Documents;
+using ERP.Infrastructure.Services.Documents;
+using ERP.Application.Repositories.Notifications;
+using ERP.Application.Repositories.Services;
+using ERP.Infrastructure.Persistence.Repositories.Notifications;
+using ERP.Infrastructure.Persistence.Repositories.Services;
+using ERP.Application.Common.Idempotency;
+using ERP.Application.Repositories.Accounting;
+using ERP.Infrastructure.Persistence;
+using ERP.Infrastructure.Persistence.Repositories.Accounting;
 
 namespace ERP.Infrastructure;
 
@@ -71,6 +92,10 @@ public static class DependencyInjection
         services.AddScoped<IDocumentService, DocumentService>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
+        services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddScoped<IContractRepository, ContractRepository>();
+        services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
         services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
         services.AddScoped<IUserService, UserService>();
         services.AddScoped<IRoleService, RoleService>();
@@ -78,6 +103,12 @@ public static class DependencyInjection
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
 
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
+        services.AddScoped<ILedgerRepository, LedgerRepository>();
+        services.AddScoped<IIdempotentCommandRunner, IdempotentCommandRunner>();
         return services;
     }
 }
