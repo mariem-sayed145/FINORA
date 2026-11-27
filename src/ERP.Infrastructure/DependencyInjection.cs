@@ -1,4 +1,8 @@
 using ERP.Application.Repositories.CRM;
+using ERP.Application.Repositories.Dashboards;
+using ERP.Application.Repositories.Reports;
+using ERP.Infrastructure.Persistence.Repositories.Dashboards;
+using ERP.Infrastructure.Persistence.Repositories.Reports;
 using ERP.Application.Repositories.Audit;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Interceptors;
@@ -50,6 +54,8 @@ public static class DependencyInjection
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
         services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
+        services.AddScoped<IDashboardRepository, DashboardRepository>();
+        services.AddScoped<IReportRepository, ReportRepository>();
         return services;
     }
 }
