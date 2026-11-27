@@ -20,6 +20,10 @@ using ERP.Application.Repositories.Notifications;
 using ERP.Application.Repositories.Services;
 using ERP.Infrastructure.Persistence.Repositories.Notifications;
 using ERP.Infrastructure.Persistence.Repositories.Services;
+using ERP.Application.Common.Idempotency;
+using ERP.Application.Repositories.Accounting;
+using ERP.Infrastructure.Persistence;
+using ERP.Infrastructure.Persistence.Repositories.Accounting;
 
 namespace ERP.Infrastructure;
 
@@ -56,6 +60,10 @@ public static class DependencyInjection
         services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IAccountRepository, AccountRepository>();
+        services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
+        services.AddScoped<ILedgerRepository, LedgerRepository>();
+        services.AddScoped<IIdempotentCommandRunner, IdempotentCommandRunner>();
         return services;
     }
 }
