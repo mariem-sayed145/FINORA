@@ -1,4 +1,19 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Repositories.CRM;
+using ERP.Application.Repositories.Identity;
+using ERP.Application.Repositories.Notifications;
+using ERP.Application.Repositories.Operations;
+using ERP.Application.Repositories.Organization;
+using ERP.Application.Services.Documents;
+using ERP.Application.Services.Interfaces.Identity;
+using ERP.Infrastructure.Identity;
+using ERP.Infrastructure.Persistence.Context;
+using ERP.Infrastructure.Persistence.Interceptors;
+using ERP.Infrastructure.Persistence.Repositories.CRM;
+using ERP.Infrastructure.Persistence.Repositories.Identity;
+using ERP.Infrastructure.Persistence.Repositories.Notifications;
+using ERP.Infrastructure.Persistence.Repositories.Operations;
+using ERP.Infrastructure.Persistence.Repositories.Organization;
 using ERP.Application.Repositories.Dashboards;
 using ERP.Application.Repositories.Reports;
 using ERP.Infrastructure.Persistence.Repositories.Dashboards;
@@ -9,9 +24,13 @@ using ERP.Infrastructure.Persistence.Interceptors;
 using ERP.Infrastructure.Persistence.Repositories.CRM;
 using ERP.Infrastructure.Persistence.Repositories.Audit;
 using ERP.Infrastructure.Persistence.Seeding;
+using ERP.Infrastructure.Services.Documents;
+using ERP.Infrastructure.Services.Identity;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+
 using ERP.Application.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Application.Services.Documents;
@@ -38,10 +57,30 @@ public static class DependencyInjection
                     new CreatedAtInterceptor()
                     ,new ModifiedAtInterceptor())
             );
+        services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
+        {
+            options.Password.RequireDigit = true;
+            options.Password.RequireLowercase = true;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Password.RequiredLength = 8;
+            options.User.RequireUniqueEmail = true;
+        })
+.AddEntityFrameworkStores<FinoraDbContext>()
+.AddDefaultTokenProviders();
+
+        services.AddHttpContextAccessor();
+
+        services.AddScoped<IJwtTokenService, JwtTokenService>();
+        services.AddScoped<ICurrentUser, CurrentUser>();
+        services.AddScoped<IPermissionChecker, PermissionChecker>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IAuthService, AuthService>();
 
         services.AddScoped<IEntitySeeding, AccountSeeding>();
         services.AddScoped<IEntitySeeding, ServiceSeeding>();
         services.AddScoped<IEntitySeeding, ExpenseCategorySeeding>();
+        services.AddScoped<IEntitySeeding, IdentitySeeding>();
         services.AddScoped<DatabaseSeeder>();
         services.AddScoped<ILeadRepository, LeadRepository>();
         services.AddScoped<IOpportunityRepository, OpportunityRepository>();
@@ -58,6 +97,12 @@ public static class DependencyInjection
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
         services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IPermissionService, PermissionCatalogService>();
+        services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IAccountRepository, AccountRepository>();

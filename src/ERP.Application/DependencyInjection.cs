@@ -1,6 +1,14 @@
 using ERP.Application.Mapping.CRM;
 using ERP.Application.Mapping.Services;
 using ERP.Application.Services.Implementations.CRM;
+using ERP.Application.Services.Implementations.Notifications;
+using ERP.Application.Services.Implementations.Operations;
+using ERP.Application.Services.Implementations.Organization;
+using ERP.Application.Services.Interfaces.CRM;
+using ERP.Application.Services.Interfaces.Notifications;
+using ERP.Application.Services.Interfaces.Operations;
+using ERP.Application.Services.Interfaces.Organization;
+using Microsoft.Extensions.DependencyInjection;
 using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -45,6 +53,9 @@ public static class DependencyInjection
         services.AddScoped<IContractServices, ContractServices>();
         services.AddScoped<IServiceContractServices, ServiceContractServices>();
         services.AddScoped<ITimeSheetServices, TimeSheetServices>();
+        services.AddScoped<IDepartmentService, DepartmentService>();
+        services.AddScoped<IEmployeeService, EmployeeService>();
+
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IDashboardServices, DashboardServices>();
         services.AddScoped<IReportServices, ReportServices>();
