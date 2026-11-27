@@ -6,6 +6,7 @@ using ERP.Domain.Entities.Billing;
 using ERP.Domain.Entities.CRM;
 using ERP.Domain.Entities.Documents;
 using ERP.Domain.Entities.Expenses;
+using ERP.Domain.Entities.Idempotency;
 using ERP.Domain.Entities.Notifications;
 using ERP.Domain.Entities.Operations;
 using ERP.Domain.Entities.Organization;
@@ -57,6 +58,9 @@ public class FinoraDbContext : DbContext
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
     public DbSet<JournalEntryLine> JournalEntryLines => Set<JournalEntryLine>();
 
+    // Idempotency (Idempotency-Key header on financial commands)
+    public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
+
     // Notifications
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
@@ -71,6 +75,10 @@ public class FinoraDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FinoraDbContext).Assembly);
+        // Hands out journal entry numbers (JE-000001, JE-000002, ...). A sequence never gives the same
+        // number twice, even when two entries are created at the same moment.
+        modelBuilder.HasSequence<int>("JournalEntryNumbers").StartsAt(1).IncrementsBy(1);
+
         base.OnModelCreating(modelBuilder);
     }
 }

@@ -22,6 +22,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.HasSequence<int>("JournalEntryNumbers");
+
             modelBuilder.Entity("ERP.Domain.Entities.AI.AIRequest", b =>
                 {
                     b.Property<Guid>("Id")
@@ -253,11 +255,16 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("JournalEntryId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<int>("LineNumber")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccountId");
 
                     b.HasIndex("JournalEntryId");
+
+                    b.HasIndex("JournalEntryId", "LineNumber");
 
                     b.ToTable("JournalEntryLines", null, t =>
                         {
@@ -1220,6 +1227,51 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                             t.HasCheckConstraint("CK_ExpenseCategories_Name_NotEmpty", "LEN(LTRIM(RTRIM([Name]))) > 0");
                         });
+                });
+
+            modelBuilder.Entity("ERP.Domain.Entities.Idempotency.IdempotencyKey", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("RequestHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<string>("ResponseBody")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("StatusCode")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("Scope", "Operation", "Key")
+                        .IsUnique();
+
+                    b.ToTable("IdempotencyKeys", (string)null);
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.Notifications.Notification", b =>
