@@ -2963,6 +2963,3 @@ namespace ERP.Infrastructure.Persistence.Migrations
         }
     }
 }
-        }
-    }
-}
