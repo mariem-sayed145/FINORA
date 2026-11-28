@@ -12,6 +12,15 @@ using ERP.Application.Services.Interfaces.Notifications;
 using ERP.Application.Services.Implementations.Operations;
 using ERP.Application.Services.Interfaces.Operations;
 
+using ERP.Application.Services.Implementations.Audit;
+using ERP.Application.Services.Interfaces.Audit;
+
+using ERP.Application.Services.Implementations.Services;
+using ERP.Application.Services.Interfaces.Services;
+
+using ERP.Application.Services.Implementations.BackgroundProcessing;
+using ERP.Application.Services.Interfaces.BackgroundProcessing;
+
 using ERP.Application.Services.Implementations.Organization;
 using ERP.Application.Services.Interfaces.Organization;
 
@@ -20,12 +29,6 @@ using ERP.Application.Services.Interfaces.Dashboards;
 
 using ERP.Application.Services.Implementations.Reports;
 using ERP.Application.Services.Interfaces.Reports;
-
-using ERP.Application.Services.Implementations.Services;
-using ERP.Application.Services.Interfaces.Services;
-
-using ERP.Application.Services.Implementations.BackgroundProcessing;
-using ERP.Application.Services.Interfaces.BackgroundProcessing;
 
 using ERP.Application.Services.Implementations.Accounting;
 using ERP.Application.Services.Interfaces.Accounting;
@@ -74,6 +77,9 @@ public static class DependencyInjection
         services.AddScoped<IServiceServices, ServiceServices>();
         services.AddScoped<IContractServices, ContractServices>();
         services.AddScoped<IServiceContractServices, ServiceContractServices>();
+
+        // Audit
+        services.AddScoped<IAuditLogServices, AuditLogServices>();
 
         // Background Processing
         services.AddScoped<IBackgroundJobServices, BackgroundJobServices>();
