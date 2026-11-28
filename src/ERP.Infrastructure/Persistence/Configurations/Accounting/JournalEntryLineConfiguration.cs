@@ -31,6 +31,9 @@ public class JournalEntryLineConfiguration : IEntityTypeConfiguration<JournalEnt
             .HasMaxLength(500)
             .IsRequired(false);
 
+        builder.Property(line => line.LineNumber)
+            .IsRequired();
+
         builder.Property(line => line.Debit)
             .HasPrecision(19, 4)
             .IsRequired();
@@ -41,6 +44,8 @@ public class JournalEntryLineConfiguration : IEntityTypeConfiguration<JournalEnt
 
         // Indexes
         builder.HasIndex(line => line.JournalEntryId);
+
+        builder.HasIndex(line => new { line.JournalEntryId, line.LineNumber });
 
         builder.HasIndex(line => line.AccountId);
 

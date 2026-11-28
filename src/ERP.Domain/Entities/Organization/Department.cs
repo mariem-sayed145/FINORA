@@ -9,7 +9,9 @@ public class Department : AuditableEntity
     public string Name { get; set; } = string.Empty;
 
     public string? Description { get; set; }
-    
+
+    public bool IsActive { get; set; } = true;
+
     public Guid? ParentDepartmentId { get; set; }
     public Department? ParentDepartment { get; set; }
     
