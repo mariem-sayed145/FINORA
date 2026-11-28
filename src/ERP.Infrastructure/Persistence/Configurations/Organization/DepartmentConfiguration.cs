@@ -35,6 +35,10 @@ public class DepartmentConfiguration : AuditableEntityConfiguration<Department>
             .HasMaxLength(1000)
             .IsRequired(false);
 
+        builder.Property(d => d.IsActive)
+            .HasDefaultValue(true)
+            .IsRequired();
+
         // Indexes
         builder.HasIndex(d => d.Code)
             .IsUnique();
