@@ -12,6 +12,7 @@ using ERP.Application.Repositories.Notifications;
 using ERP.Application.Repositories.Operations;
 using ERP.Application.Repositories.Organization;
 using ERP.Application.Repositories.Services;
+using ERP.Application.Repositories.Expenses;
 
 using ERP.Application.Services.Documents;
 using ERP.Application.Services.Interfaces.Identity;
@@ -31,6 +32,7 @@ using ERP.Infrastructure.Persistence.Repositories.Notifications;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Organization;
 using ERP.Infrastructure.Persistence.Repositories.Services;
+using ERP.Infrastructure.Persistence.Repositories.Expenses;
 using ERP.Infrastructure.Persistence.Seeding;
 using ERP.Infrastructure.Services.Documents;
 using ERP.Infrastructure.Services.Identity;
@@ -118,6 +120,9 @@ public static class DependencyInjection
         services.AddScoped<IServiceRepository, ServiceRepository>();
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
+
+        // Expense Categories
+        services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
 
         // Background Processing
         services.AddScoped<IBackgroundJobRepository, BackgroundJobRepository>();

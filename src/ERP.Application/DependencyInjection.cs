@@ -1,5 +1,6 @@
 using ERP.Application.Mapping.BackgroundProcessing;
 using ERP.Application.Mapping.CRM;
+using ERP.Application.Mapping.Expenses;
 using ERP.Application.Mapping.Services;
 using ERP.Application.Mapping.Accounting;
 
@@ -17,6 +18,9 @@ using ERP.Application.Services.Interfaces.Audit;
 
 using ERP.Application.Services.Implementations.Services;
 using ERP.Application.Services.Interfaces.Services;
+
+using ERP.Application.Services.Implementations.Expenses;
+using ERP.Application.Services.Interfaces.Expenses;
 
 using ERP.Application.Services.Implementations.BackgroundProcessing;
 using ERP.Application.Services.Interfaces.BackgroundProcessing;
@@ -52,6 +56,9 @@ public static class DependencyInjection
             cfg.AddProfile<ServiceMappingProfile>();
             cfg.AddProfile<ContractMappingProfile>();
 
+            // Expenses
+            cfg.AddProfile<ExpenseCategoryMappingProfile>();
+
             // Background Processing
             cfg.AddProfile<BackgroundJobMappingProfile>();
 
@@ -77,6 +84,9 @@ public static class DependencyInjection
         services.AddScoped<IServiceServices, ServiceServices>();
         services.AddScoped<IContractServices, ContractServices>();
         services.AddScoped<IServiceContractServices, ServiceContractServices>();
+
+        // Expenses
+        services.AddScoped<IExpenseCategoryServices, ExpenseCategoryServices>();
 
         // Audit
         services.AddScoped<IAuditLogServices, AuditLogServices>();
