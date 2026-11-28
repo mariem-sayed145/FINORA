@@ -121,8 +121,9 @@ public static class DependencyInjection
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
 
-        // Expense Categories
+        // Expenses
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
+        services.AddScoped<IExpenseRepository, ExpenseRepository>();
 
         // Background Processing
         services.AddScoped<IBackgroundJobRepository, BackgroundJobRepository>();

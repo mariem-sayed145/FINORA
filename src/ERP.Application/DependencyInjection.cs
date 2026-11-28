@@ -58,6 +58,7 @@ public static class DependencyInjection
 
             // Expenses
             cfg.AddProfile<ExpenseCategoryMappingProfile>();
+            cfg.AddProfile<ExpenseMappingProfile>();
 
             // Background Processing
             cfg.AddProfile<BackgroundJobMappingProfile>();
@@ -87,6 +88,7 @@ public static class DependencyInjection
 
         // Expenses
         services.AddScoped<IExpenseCategoryServices, ExpenseCategoryServices>();
+        services.AddScoped<IExpenseServices, ExpenseServices>();
 
         // Audit
         services.AddScoped<IAuditLogServices, AuditLogServices>();
