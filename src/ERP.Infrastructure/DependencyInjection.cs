@@ -1,19 +1,19 @@
 using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Idempotency;
 
-using ERP.Application.Repositories.CRM;
-using ERP.Application.Repositories.Dashboards;
-using ERP.Application.Repositories.Reports;
+using ERP.Application.Repositories.Accounting;
 using ERP.Application.Repositories.Audit;
 using ERP.Application.Repositories.BackgroundProcessing;
-using ERP.Application.Repositories.Accounting;
+using ERP.Application.Repositories.Billing;
+using ERP.Application.Repositories.CRM;
+using ERP.Application.Repositories.Dashboards;
+using ERP.Application.Repositories.Expenses;
 using ERP.Application.Repositories.Identity;
 using ERP.Application.Repositories.Notifications;
 using ERP.Application.Repositories.Operations;
 using ERP.Application.Repositories.Organization;
+using ERP.Application.Repositories.Reports;
 using ERP.Application.Repositories.Services;
-using ERP.Application.Repositories.Expenses;
-using ERP.Application.Repositories.Billing;
 
 using ERP.Application.Services.Documents;
 using ERP.Application.Services.Interfaces.Identity;
@@ -22,19 +22,21 @@ using ERP.Infrastructure.Identity;
 using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Interceptors;
-using ERP.Infrastructure.Persistence.Repositories.CRM;
-using ERP.Infrastructure.Persistence.Repositories.Dashboards;
-using ERP.Infrastructure.Persistence.Repositories.Reports;
+
+using ERP.Infrastructure.Persistence.Repositories.Accounting;
 using ERP.Infrastructure.Persistence.Repositories.Audit;
 using ERP.Infrastructure.Persistence.Repositories.BackgroundProcessing;
-using ERP.Infrastructure.Persistence.Repositories.Accounting;
+using ERP.Infrastructure.Persistence.Repositories.Billing;
+using ERP.Infrastructure.Persistence.Repositories.CRM;
+using ERP.Infrastructure.Persistence.Repositories.Dashboards;
+using ERP.Infrastructure.Persistence.Repositories.Expenses;
 using ERP.Infrastructure.Persistence.Repositories.Identity;
 using ERP.Infrastructure.Persistence.Repositories.Notifications;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Organization;
+using ERP.Infrastructure.Persistence.Repositories.Reports;
 using ERP.Infrastructure.Persistence.Repositories.Services;
-using ERP.Infrastructure.Persistence.Repositories.Expenses;
-using ERP.Infrastructure.Persistence.Repositories.Billing;
+
 using ERP.Infrastructure.Persistence.Seeding;
 using ERP.Infrastructure.Services.Documents;
 using ERP.Infrastructure.Services.Identity;
@@ -102,6 +104,11 @@ public static class DependencyInjection
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<ICrmActivityRepository, CrmActivityRepository>();
 
+        // Services & Contracts
+        services.AddScoped<IServiceRepository, ServiceRepository>();
+        services.AddScoped<IContractRepository, ContractRepository>();
+        services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
+
         // Operations
         services.AddScoped<IAssignmentRepository, AssignmentRepository>();
         services.AddScoped<ITaskItemRepository, TaskItemRepository>();
@@ -117,11 +124,6 @@ public static class DependencyInjection
 
         // Audit
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
-
-        // Services & Contracts
-        services.AddScoped<IServiceRepository, ServiceRepository>();
-        services.AddScoped<IContractRepository, ContractRepository>();
-        services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
 
         // Billing
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
