@@ -1,6 +1,10 @@
+using ERP.Domain.Entities.BackgroundProcessing;
+
 namespace ERP.Application.Repositories.BackgroundProcessing;
 
-public interface IBackgroundJobRepository
+/// <summary>
+/// Persistence contract for <see cref="BackgroundJob"/>.
+/// </summary>
+public interface IBackgroundJobRepository : IGenericRepository<BackgroundJob>
 {
-    
 }
