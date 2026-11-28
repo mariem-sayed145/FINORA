@@ -6,18 +6,27 @@ using ERP.Domain.Entities.Billing;
 using ERP.Domain.Entities.CRM;
 using ERP.Domain.Entities.Documents;
 using ERP.Domain.Entities.Expenses;
+using ERP.Domain.Entities.Idempotency;
 using ERP.Domain.Entities.Notifications;
 using ERP.Domain.Entities.Operations;
 using ERP.Domain.Entities.Organization;
 using ERP.Domain.Entities.Services;
+using ERP.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Infrastructure.Persistence.Context;
 
-public class FinoraDbContext : DbContext
+public class FinoraDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
 {
     public FinoraDbContext(DbContextOptions<FinoraDbContext> options) : base(options)
-    {}
+    {
+    }
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<Permission> Permissions => Set<Permission>();
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
     // Organization
     public DbSet<Department> Departments => Set<Department>();
     public DbSet<Employee> Employees => Set<Employee>();
@@ -57,6 +66,9 @@ public class FinoraDbContext : DbContext
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
     public DbSet<JournalEntryLine> JournalEntryLines => Set<JournalEntryLine>();
 
+    // Idempotency (Idempotency-Key header on financial commands)
+    public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
+
     // Notifications
     public DbSet<Notification> Notifications => Set<Notification>();
     public DbSet<UserNotification> UserNotifications => Set<UserNotification>();
@@ -64,13 +76,66 @@ public class FinoraDbContext : DbContext
     // Audit & AI
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<AIRequest> AIRequests => Set<AIRequest>();
-    
+
     // Background Processing
     public DbSet<BackgroundJob> BackgroundJobs => Set<BackgroundJob>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FinoraDbContext).Assembly);
+        // Hands out journal entry numbers (JE-000001, JE-000002, ...). A sequence never gives the same
+        // number twice, even when two entries are created at the same moment.
+        modelBuilder.HasSequence<int>("JournalEntryNumbers").StartsAt(1).IncrementsBy(1);
+
         base.OnModelCreating(modelBuilder);
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(FinoraDbContext).Assembly);
+
+        modelBuilder.Entity<RolePermission>(entity =>
+        {
+            entity.HasKey(x => new { x.RoleId, x.PermissionId });
+
+            entity.HasOne(x => x.Role)
+                .WithMany(x => x.RolePermissions)
+                .HasForeignKey(x => x.RoleId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(x => x.Permission)
+                .WithMany(x => x.RolePermissions)
+                .HasForeignKey(x => x.PermissionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<RefreshToken>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.TokenHash).IsUnique();
+            entity.HasIndex(x => x.UserId);
+
+            entity.Property(x => x.TokenHash).HasMaxLength(200).IsRequired();
+
+            entity.HasOne(x => x.User)
+                .WithMany(x => x.RefreshTokens)
+                .HasForeignKey(x => x.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<Permission>(entity =>
+        {
+            entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.Code).IsUnique();
+            entity.Property(x => x.Code).HasMaxLength(150).IsRequired();
+            entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.Module).HasMaxLength(100).IsRequired();
+        });
+
+        modelBuilder.Entity<ApplicationUser>(entity =>
+        {
+            entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            entity.HasIndex(x => x.EmployeeId);
+            entity.HasOne(x => x.Employee)
+                .WithMany()
+                .HasForeignKey(x => x.EmployeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
     }
 }
