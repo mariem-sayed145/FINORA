@@ -1,34 +1,46 @@
 using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Idempotency;
+
 using ERP.Application.Repositories.Accounting;
 using ERP.Application.Repositories.Audit;
+using ERP.Application.Repositories.BackgroundProcessing;
+using ERP.Application.Repositories.Billing;
 using ERP.Application.Repositories.CRM;
 using ERP.Application.Repositories.Dashboards;
+using ERP.Application.Repositories.Expenses;
 using ERP.Application.Repositories.Identity;
 using ERP.Application.Repositories.Notifications;
 using ERP.Application.Repositories.Operations;
 using ERP.Application.Repositories.Organization;
 using ERP.Application.Repositories.Reports;
 using ERP.Application.Repositories.Services;
+
 using ERP.Application.Services.Documents;
 using ERP.Application.Services.Interfaces.Identity;
+
 using ERP.Infrastructure.Identity;
 using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Interceptors;
+
 using ERP.Infrastructure.Persistence.Repositories.Accounting;
 using ERP.Infrastructure.Persistence.Repositories.Audit;
+using ERP.Infrastructure.Persistence.Repositories.BackgroundProcessing;
+using ERP.Infrastructure.Persistence.Repositories.Billing;
 using ERP.Infrastructure.Persistence.Repositories.CRM;
 using ERP.Infrastructure.Persistence.Repositories.Dashboards;
+using ERP.Infrastructure.Persistence.Repositories.Expenses;
 using ERP.Infrastructure.Persistence.Repositories.Identity;
 using ERP.Infrastructure.Persistence.Repositories.Notifications;
 using ERP.Infrastructure.Persistence.Repositories.Operations;
 using ERP.Infrastructure.Persistence.Repositories.Organization;
 using ERP.Infrastructure.Persistence.Repositories.Reports;
 using ERP.Infrastructure.Persistence.Repositories.Services;
+
 using ERP.Infrastructure.Persistence.Seeding;
 using ERP.Infrastructure.Services.Documents;
 using ERP.Infrastructure.Services.Identity;
+
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -38,17 +50,22 @@ namespace ERP.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration)
     {
+        // Database
         services.AddDbContext<FinoraDbContext>(options =>
-            options.UseSqlServer(configuration.GetConnectionString("FinoraConnection"))
+            options.UseSqlServer(
+                configuration.GetConnectionString("FinoraConnection"))
                 .AddInterceptors(
                     new SoftDeleteInterceptor(),
                     new CreatedAtInterceptor(),
-                    new ModifiedAtInterceptor())
-            );
+                    new ModifiedAtInterceptor()
+                )
+        );
 
-        // ─────────────────────────────── Identity & Authentication ──
+        // Identity
         services.AddIdentity<ApplicationUser, ApplicationRole>(options =>
         {
             options.Password.RequireDigit = true;
@@ -62,61 +79,78 @@ public static class DependencyInjection
         .AddDefaultTokenProviders();
 
         services.AddHttpContextAccessor();
+
+        // Identity Services
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<ICurrentUser, CurrentUser>();
         services.AddScoped<IPermissionChecker, PermissionChecker>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IAuthService, AuthService>();
 
-        // ─────────────────────────────── Seeding ──
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IRoleService, RoleService>();
+        services.AddScoped<IPermissionService, PermissionCatalogService>();
+
+        // Seeding
         services.AddScoped<IEntitySeeding, AccountSeeding>();
         services.AddScoped<IEntitySeeding, ServiceSeeding>();
         services.AddScoped<IEntitySeeding, ExpenseCategorySeeding>();
         services.AddScoped<IEntitySeeding, IdentitySeeding>();
         services.AddScoped<DatabaseSeeder>();
 
-        // ─────────────────────────────── CRM ──
+        // CRM
         services.AddScoped<ILeadRepository, LeadRepository>();
         services.AddScoped<IOpportunityRepository, OpportunityRepository>();
         services.AddScoped<IClientRepository, ClientRepository>();
         services.AddScoped<ICrmActivityRepository, CrmActivityRepository>();
 
-        // ───────────────────────── Contracts & Services ──
+        // Services & Contracts
         services.AddScoped<IServiceRepository, ServiceRepository>();
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IServiceContractRepository, ServiceContractRepository>();
 
-        // ───────────────────────── Operations (Assignments, Tasks, Timesheets) ──
+        // Operations
         services.AddScoped<IAssignmentRepository, AssignmentRepository>();
         services.AddScoped<ITaskItemRepository, TaskItemRepository>();
         services.AddScoped<ITimeSheetRepository, TimeSheetRepository>();
 
-        // ───────────────────────── Organization ──
-        services.AddScoped<IDepartmentRepository, DepartmentRepository>();
-        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
-        services.AddScoped<IUserService, UserService>();
-        services.AddScoped<IRoleService, RoleService>();
-        services.AddScoped<IPermissionService, PermissionCatalogService>();
-
-        // ───────────────────────── Documents ──
+        // Documents
         services.AddScoped<IFileStorage, LocalFileStorage>();
         services.AddScoped<IDocumentService, DocumentService>();
 
-        // ───────────────────────── Notifications ──
+        // Notifications
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<IUserNotificationRepository, UserNotificationRepository>();
 
-        // ───────────────────────── Audit ──
+        // Audit
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
 
-        // ───────────────────────── Dashboards & Reports ──
+        // Billing
+        services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+        services.AddScoped<IInvoiceLineRepository, InvoiceLineRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+
+        // Expenses
+        services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();
+        services.AddScoped<IExpenseRepository, ExpenseRepository>();
+
+        // Background Processing
+        services.AddScoped<IBackgroundJobRepository, BackgroundJobRepository>();
+
+        // Organization
+        services.AddScoped<IDepartmentRepository, DepartmentRepository>();
+        services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+
+        // Dashboards & Reports
         services.AddScoped<IDashboardRepository, DashboardRepository>();
         services.AddScoped<IReportRepository, ReportRepository>();
 
-        // ───────────────────────── Accounting ──
+        // Accounting
         services.AddScoped<IAccountRepository, AccountRepository>();
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         services.AddScoped<ILedgerRepository, LedgerRepository>();
+
+        // Idempotency
         services.AddScoped<IIdempotentCommandRunner, IdempotentCommandRunner>();
 
         return services;

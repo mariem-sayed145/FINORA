@@ -1,5 +1,6 @@
 using ERP.Domain.Common;
 using ERP.Domain.Entities.CRM;
+using ERP.Domain.Entities.Operations;
 using ERP.Domain.Entities.Services;
 using ERP.Domain.Enums;
 
@@ -25,6 +26,20 @@ public class Invoice : AuditableEntity
 
     public Guid? ContractId { get; set; }
     public Contract? Contract { get; set; }
+
+    /// <summary>
+    /// Optional link to the contracted service this invoice bills for
+    /// (SRS-INV-001 traceability, API E117 header).
+    /// </summary>
+    public Guid? ContractedServiceId { get; set; }
+    public ContractService? ContractedService { get; set; }
+
+    /// <summary>
+    /// Optional link to the assignment whose delivered work is being billed
+    /// (SRS-INV-001 traceability, API E117 header).
+    /// </summary>
+    public Guid? AssignmentId { get; set; }
+    public Assignment? Assignment { get; set; }
 
     public ICollection<InvoiceLine> Lines { get; set; } = new List<InvoiceLine>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();

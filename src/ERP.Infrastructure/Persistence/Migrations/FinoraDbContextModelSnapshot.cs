@@ -330,6 +330,10 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("CorrelationId")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -348,6 +352,9 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Payload")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<Guid?>("RequestedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<int>("RetryCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -365,9 +372,13 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CorrelationId");
+
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("JobType", "Status");
+
+                    b.HasIndex("RequestedByUserId", "CreatedAt");
 
                     b.HasIndex("Status", "NextAttemptAt");
 
@@ -382,10 +393,16 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AssignmentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<Guid?>("ContractId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ContractedServiceId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<DateTime>("CreatedAt")
@@ -448,9 +465,13 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AssignmentId");
+
                     b.HasIndex("ClientId");
 
                     b.HasIndex("ContractId");
+
+                    b.HasIndex("ContractedServiceId");
 
                     b.HasIndex("InvoiceNumber")
                         .IsUnique();
@@ -569,6 +590,9 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid?>("ReversalOfPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -596,6 +620,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PaymentReference")
                         .IsUnique();
+
+                    b.HasIndex("ReversalOfPaymentId");
 
                     b.HasIndex("Status");
 
@@ -2371,6 +2397,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("ERP.Domain.Entities.Billing.Invoice", b =>
                 {
+                    b.HasOne("ERP.Domain.Entities.Operations.Assignment", "Assignment")
+                        .WithMany()
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ERP.Domain.Entities.CRM.Client", "Client")
                         .WithMany()
                         .HasForeignKey("ClientId")
@@ -2382,9 +2413,18 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ContractId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ERP.Domain.Entities.Services.ContractService", "ContractedService")
+                        .WithMany()
+                        .HasForeignKey("ContractedServiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("Assignment");
+
                     b.Navigation("Client");
 
                     b.Navigation("Contract");
+
+                    b.Navigation("ContractedService");
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.Billing.InvoiceLine", b =>
@@ -2413,7 +2453,14 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("ERP.Domain.Entities.Billing.Payment", "ReversalOfPayment")
+                        .WithMany("Reversals")
+                        .HasForeignKey("ReversalOfPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Invoice");
+
+                    b.Navigation("ReversalOfPayment");
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.CRM.Client", b =>
@@ -2820,6 +2867,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Payments");
                 });
 
+            modelBuilder.Entity("ERP.Domain.Entities.Billing.Payment", b =>
+                {
+                    b.Navigation("Reversals");
+                });
+
             modelBuilder.Entity("ERP.Domain.Entities.CRM.Client", b =>
                 {
                     b.Navigation("Contracts");
@@ -2906,7 +2958,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("RolePermissions");
                 });
+
 #pragma warning restore 612, 618
+        }
+    }
+}
         }
     }
 }

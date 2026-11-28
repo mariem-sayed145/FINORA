@@ -22,6 +22,13 @@ public class BackgroundJobConfiguration : IEntityTypeConfiguration<BackgroundJob
             .ValueGeneratedNever();
 
         // Properties
+        builder.Property(x => x.RequestedByUserId)
+            .IsRequired(false);
+
+        builder.Property(x => x.CorrelationId)
+            .HasMaxLength(100)
+            .IsRequired(false);
+
         builder.Property(x => x.JobType)
             .HasMaxLength(100)
             .IsRequired();
@@ -69,5 +76,14 @@ public class BackgroundJobConfiguration : IEntityTypeConfiguration<BackgroundJob
             x.JobType,
             x.Status
         });
+
+        // Jobs are always queried by requester (API §28 scope: self).
+        builder.HasIndex(x => new
+        {
+            x.RequestedByUserId,
+            x.CreatedAt
+        });
+
+        builder.HasIndex(x => x.CorrelationId);
     }
 }
