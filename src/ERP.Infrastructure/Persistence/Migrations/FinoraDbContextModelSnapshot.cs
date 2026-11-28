@@ -77,6 +77,34 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.ToTable("AIRequests", (string)null);
                 });
 
+            modelBuilder.Entity("ERP.Domain.Entities.AI.AIResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AIRequestId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("ResultJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AIRequestId")
+                        .IsUnique();
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.ToTable("AIResults", (string)null);
+                });
+
             modelBuilder.Entity("ERP.Domain.Entities.Accounting.Account", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2328,6 +2356,15 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.HasIndex("ServiceId");
 
                     b.ToTable("OpportunityServiceInterests", (string)null);
+                });
+
+            modelBuilder.Entity("ERP.Domain.Entities.AI.AIResult", b =>
+                {
+                    b.HasOne("ERP.Domain.Entities.AI.AIRequest", null)
+                        .WithOne()
+                        .HasForeignKey("ERP.Domain.Entities.AI.AIResult", "AIRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.Accounting.Account", b =>

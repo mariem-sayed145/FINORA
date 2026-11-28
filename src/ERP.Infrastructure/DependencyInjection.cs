@@ -43,6 +43,9 @@ using ERP.Application.Common.Idempotency;
 using ERP.Application.Repositories.Accounting;
 using ERP.Infrastructure.Persistence;
 using ERP.Infrastructure.Persistence.Repositories.Accounting;
+using ERP.Infrastructure.AI;
+using ERP.Application.Repositories.AI;
+using ERP.Infrastructure.Persistence.Repositories.AI;
 
 namespace ERP.Infrastructure;
 
@@ -109,6 +112,8 @@ public static class DependencyInjection
         services.AddScoped<IJournalEntryRepository, JournalEntryRepository>();
         services.AddScoped<ILedgerRepository, LedgerRepository>();
         services.AddScoped<IIdempotentCommandRunner, IdempotentCommandRunner>();
+        services.AddScoped<IAiRequestRepository, AiRequestRepository>();
+        services.AddAiProvider(configuration);
         return services;
     }
 }

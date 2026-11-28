@@ -25,6 +25,9 @@ using ERP.Application.Services.Interfaces.Services;
 using ERP.Application.Mapping.Accounting;
 using ERP.Application.Services.Implementations.Accounting;
 using ERP.Application.Services.Interfaces.Accounting;
+using ERP.Application.Services.Implementations.AI;
+using ERP.Application.Services.Interfaces.AI;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 
 namespace ERP.Application;
@@ -64,6 +67,11 @@ public static class DependencyInjection
         services.AddScoped<IJournalEntryLineServices, JournalEntryLineServices>();
         services.AddScoped<ILedgerServices, LedgerServices>();
         services.AddScoped<IReconciliationServices, ReconciliationServices>();
+        services.TryAddSingleton(new AiExecutionOptions());
+        services.AddScoped<IAiAnalysisExecutor, AiAnalysisExecutor>();
+        services.AddScoped<IAiRequestServices, AiRequestServices>();
+        services.AddScoped<IAiContextBuilder, AiContextBuilder>();
+        services.AddScoped<IAiJobProcessor, AiJobProcessor>();
         return services;
     }
 }
