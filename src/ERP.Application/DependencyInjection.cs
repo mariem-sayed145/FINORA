@@ -65,6 +65,7 @@ public static class DependencyInjection
 
             // Billing
             cfg.AddProfile<InvoiceMappingProfile>();
+            cfg.AddProfile<PaymentMappingProfile>();
 
             // Expenses
             cfg.AddProfile<ExpenseCategoryMappingProfile>();
@@ -98,6 +99,7 @@ public static class DependencyInjection
 
         // Billing
         services.AddScoped<IInvoiceServices, InvoiceServices>();
+        services.AddScoped<IPaymentServices, PaymentServices>();
 
         // Expenses
         services.AddScoped<IExpenseCategoryServices, ExpenseCategoryServices>();

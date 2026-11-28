@@ -590,6 +590,9 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<Guid?>("ReversalOfPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .IsRequired()
@@ -617,6 +620,8 @@ namespace ERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PaymentReference")
                         .IsUnique();
+
+                    b.HasIndex("ReversalOfPaymentId");
 
                     b.HasIndex("Status");
 
@@ -2448,7 +2453,14 @@ namespace ERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("ERP.Domain.Entities.Billing.Payment", "ReversalOfPayment")
+                        .WithMany("Reversals")
+                        .HasForeignKey("ReversalOfPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.Navigation("Invoice");
+
+                    b.Navigation("ReversalOfPayment");
                 });
 
             modelBuilder.Entity("ERP.Domain.Entities.CRM.Client", b =>
@@ -2855,6 +2867,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Navigation("Payments");
                 });
 
+            modelBuilder.Entity("ERP.Domain.Entities.Billing.Payment", b =>
+                {
+                    b.Navigation("Reversals");
+                });
+
             modelBuilder.Entity("ERP.Domain.Entities.CRM.Client", b =>
                 {
                     b.Navigation("Contracts");
@@ -2917,7 +2934,7 @@ namespace ERP.Infrastructure.Persistence.Migrations
                     b.Navigation("ContractServices");
                 });
 
-                       modelBuilder.Entity("ERP.Domain.Entities.Services.ContractService", b =>
+            modelBuilder.Entity("ERP.Domain.Entities.Services.ContractService", b =>
                 {
                     b.Navigation("Assignments");
                 });
@@ -2941,7 +2958,11 @@ namespace ERP.Infrastructure.Persistence.Migrations
                 {
                     b.Navigation("RolePermissions");
                 });
-        #pragma warning restore 612, 618
+
+#pragma warning restore 612, 618
+        }
+    }
+}
         }
     }
 }

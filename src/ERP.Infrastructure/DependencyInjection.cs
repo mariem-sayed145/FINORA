@@ -126,6 +126,7 @@ public static class DependencyInjection
         // Billing
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<IInvoiceLineRepository, InvoiceLineRepository>();
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
 
         // Expenses
         services.AddScoped<IExpenseCategoryRepository, ExpenseCategoryRepository>();

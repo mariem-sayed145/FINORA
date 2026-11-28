@@ -55,11 +55,13 @@ public sealed class InvoiceMappingProfile : Profile
     }
 
     /// <summary>
-    /// Sums payments that still count towards the balance. Reversed payments
-    /// are excluded so a reversal restores the remaining balance (BRU-03).
+    /// Sums payments that still count towards the balance. Reversed payments and
+    /// their compensating reversal rows are excluded, so a reversal restores the
+    /// remaining balance (BRU-03).
     /// </summary>
     private static decimal SumValidPayments(Invoice invoice) =>
         invoice.Payments
-            .Where(p => p.Status != Domain.Enums.PaymentStatus.Reversed)
+            .Where(p => p.Status != Domain.Enums.PaymentStatus.Reversed &&
+                        p.ReversalOfPaymentId == null)
             .Sum(p => p.Amount);
 }
