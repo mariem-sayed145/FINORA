@@ -1,3 +1,4 @@
+using ERP.Application.Mapping.Billing;
 using ERP.Application.Mapping.BackgroundProcessing;
 using ERP.Application.Mapping.CRM;
 using ERP.Application.Mapping.Expenses;
@@ -18,6 +19,9 @@ using ERP.Application.Services.Interfaces.Audit;
 
 using ERP.Application.Services.Implementations.Services;
 using ERP.Application.Services.Interfaces.Services;
+
+using ERP.Application.Services.Implementations.Billing;
+using ERP.Application.Services.Interfaces.Billing;
 
 using ERP.Application.Services.Implementations.Expenses;
 using ERP.Application.Services.Interfaces.Expenses;
@@ -50,11 +54,17 @@ public static class DependencyInjection
         // AutoMapper
         services.AddAutoMapper(cfg =>
         {
+            // CRM
             cfg.AddProfile<LeadMappingProfile>();
             cfg.AddProfile<OpportunityMappingProfile>();
             cfg.AddProfile<ClientMappingProfile>();
+
+            // Services & Contracts
             cfg.AddProfile<ServiceMappingProfile>();
             cfg.AddProfile<ContractMappingProfile>();
+
+            // Billing
+            cfg.AddProfile<InvoiceMappingProfile>();
 
             // Expenses
             cfg.AddProfile<ExpenseCategoryMappingProfile>();
@@ -85,6 +95,9 @@ public static class DependencyInjection
         services.AddScoped<IServiceServices, ServiceServices>();
         services.AddScoped<IContractServices, ContractServices>();
         services.AddScoped<IServiceContractServices, ServiceContractServices>();
+
+        // Billing
+        services.AddScoped<IInvoiceServices, InvoiceServices>();
 
         // Expenses
         services.AddScoped<IExpenseCategoryServices, ExpenseCategoryServices>();

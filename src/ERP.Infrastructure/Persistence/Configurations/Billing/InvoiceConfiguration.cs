@@ -74,6 +74,10 @@ public class InvoiceConfiguration : AuditableEntityConfiguration<Invoice>
 
         builder.HasIndex(i => i.ContractId);
 
+        builder.HasIndex(i => i.ContractedServiceId);
+
+        builder.HasIndex(i => i.AssignmentId);
+
         builder.HasIndex(i => i.Status);
 
         builder.HasIndex(i => new
@@ -93,6 +97,20 @@ public class InvoiceConfiguration : AuditableEntityConfiguration<Invoice>
         builder.HasOne(i => i.Contract)
             .WithMany()
             .HasForeignKey(i => i.ContractId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Contracted service relationship (optional traceability link)
+        builder.HasOne(i => i.ContractedService)
+            .WithMany()
+            .HasForeignKey(i => i.ContractedServiceId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Assignment relationship (optional traceability link)
+        builder.HasOne(i => i.Assignment)
+            .WithMany()
+            .HasForeignKey(i => i.AssignmentId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 
