@@ -47,4 +47,19 @@ public static class InvoiceErrors
 
     /// <summary>The record was modified by someone else since it was read.</summary>
     public const string VersionConflict = "INVOICE_VERSION_CONFLICT";
+
+    /// <summary>A cancellation or credit reason is required.</summary>
+    public const string ReasonRequired = "INVOICE_REASON_REQUIRED";
+
+    /// <summary>Only an issued invoice can be cancelled through this operation.</summary>
+    public const string NotIssued = "INVOICE_NOT_ISSUED";
+
+    /// <summary>The invoice already has payments recorded against it.</summary>
+    public const string HasPayments = "INVOICE_HAS_PAYMENTS";
+
+    /// <summary>The requested credit exceeds the invoice's remaining balance.</summary>
+    public const string CreditExceedsRemainingBalance = "INVOICE_CREDIT_EXCEEDS_REMAINING_BALANCE";
+
+    /// <summary>The invoice state does not allow issuing a credit.</summary>
+    public const string NotCreditable = "INVOICE_NOT_CREDITABLE";
 }

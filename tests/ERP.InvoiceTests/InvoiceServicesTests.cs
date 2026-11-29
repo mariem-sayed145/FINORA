@@ -20,6 +20,7 @@ namespace ERP.InvoiceTests;
 public sealed class InvoiceServicesTests
 {
     private readonly Mock<IInvoiceRepository> _repository = new(MockBehavior.Loose);
+    private readonly Mock<ICreditNoteRepository> _creditNotes = new(MockBehavior.Loose);
     private readonly IMapper _mapper;
 
     public InvoiceServicesTests()
@@ -30,7 +31,8 @@ public sealed class InvoiceServicesTests
         _mapper = config.CreateMapper();
     }
 
-    private InvoiceServices CreateSut() => new(_repository.Object, _mapper);
+    private InvoiceServices CreateSut() =>
+        new(_repository.Object, _creditNotes.Object, _mapper);
 
     // ---------- totals math (BRU-02) ----------
 
@@ -451,10 +453,12 @@ public sealed class InvoiceServicesTests
     [Fact]
     public void Constructor_ShouldThrowWhenDependenciesAreNull()
     {
-        var actRepo = () => new InvoiceServices(null!, _mapper);
-        var actMapper = () => new InvoiceServices(_repository.Object, null!);
+        var actRepo = () => new InvoiceServices(null!, _creditNotes.Object, _mapper);
+        var actCredit = () => new InvoiceServices(_repository.Object, null!, _mapper);
+        var actMapper = () => new InvoiceServices(_repository.Object, _creditNotes.Object, null!);
 
         actRepo.Should().Throw<ArgumentNullException>();
+        actCredit.Should().Throw<ArgumentNullException>();
         actMapper.Should().Throw<ArgumentNullException>();
     }
 

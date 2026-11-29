@@ -40,6 +40,8 @@ public sealed class InvoiceMappingProfile : Profile
             .ForMember(dest => dest.Version,
                 opt => opt.MapFrom(src => Convert.ToBase64String(src.RowVersion)));
 
+        CreateMap<CreditNote, CreditNoteDto>();
+
         CreateMap<CreateInvoiceLineDto, InvoiceLine>()
             .ForMember(dest => dest.Id, opt => opt.Ignore())
             .ForMember(dest => dest.InvoiceId, opt => opt.Ignore())

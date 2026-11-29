@@ -97,6 +97,7 @@ public static class DependencyInjection
 
         // Billing
         services.AddScoped<IInvoiceServices, InvoiceServices>();
+        services.AddScoped<IInvoiceJournalTraceService, InvoiceJournalTraceService>();
         services.AddScoped<IPaymentServices, PaymentServices>();
 
         // Expenses
