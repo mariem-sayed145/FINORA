@@ -33,13 +33,16 @@ public sealed class InvoiceServices : IInvoiceServices
     private const string InvoiceNumberPrefix = "INV";
 
     private readonly IInvoiceRepository _repository;
+    private readonly ICreditNoteRepository _creditNotes;
     private readonly IMapper _mapper;
 
     public InvoiceServices(
         IInvoiceRepository repository,
+        ICreditNoteRepository creditNotes,
         IMapper mapper)
     {
         _repository = repository ?? throw new ArgumentNullException(nameof(repository));
+        _creditNotes = creditNotes ?? throw new ArgumentNullException(nameof(creditNotes));
         _mapper = mapper ?? throw new ArgumentNullException(nameof(mapper));
     }
 
@@ -450,6 +453,120 @@ public sealed class InvoiceServices : IInvoiceServices
         });
     }
 
+    /// <inheritdoc />
+    public async Task<GenericResult<InvoiceDto>> CancelAsync(
+        Guid id,
+        CancelInvoiceDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Reason))
+            return Failure(InvoiceErrors.ReasonRequired);
+
+        var invoice = await _repository.GetWithDetailsForUpdateAsync(id, cancellationToken);
+        if (invoice is null)
+            return Failure(InvoiceErrors.NotFound);
+
+        if (!TryDecodeVersion(dto.Version, out var requestedVersion))
+            return Failure(InvoiceErrors.InvalidVersion);
+
+        if (!invoice.RowVersion.SequenceEqual(requestedVersion))
+            return Failure(InvoiceErrors.VersionConflict);
+
+        // SRS-FR-041 keeps this blocked until the reversal policy is decided;
+        // payments must be reversed first. Checked before the status so an
+        // invoice that already received money reports the more specific reason.
+        if (SumValidPayments(invoice) > 0)
+            return Failure(InvoiceErrors.HasPayments);
+
+        if (invoice.Status != InvoiceStatus.Issued)
+            return Failure(InvoiceErrors.NotIssued);
+
+        invoice.Status = InvoiceStatus.Cancelled;
+        invoice.Notes = AppendNote(invoice.Notes, $"Cancelled: {dto.Reason.Trim()}");
+
+        // TODO(DR-04 / OQ-11): post the reversing journal entry once the
+        // accounting policy for cancellations is confirmed.
+
+        _repository.SetOriginalRowVersion(invoice, requestedVersion);
+
+        try
+        {
+            await _repository.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return Failure(InvoiceErrors.VersionConflict);
+        }
+
+        return Success(invoice);
+    }
+
+    /// <inheritdoc />
+    public async Task<GenericResult<CreditNoteDto>> CreditAsync(
+        Guid id,
+        CreditInvoiceDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(dto.Reason))
+            return GenericResult<CreditNoteDto>.Failure(InvoiceErrors.ReasonRequired);
+
+        if (dto.Amount <= 0)
+            return GenericResult<CreditNoteDto>.Failure(InvoiceErrors.InvalidAmount);
+
+        var invoice = await _repository.GetWithDetailsForUpdateAsync(id, cancellationToken);
+        if (invoice is null)
+            return GenericResult<CreditNoteDto>.Failure(InvoiceErrors.NotFound);
+
+        if (!TryDecodeVersion(dto.Version, out var requestedVersion))
+            return GenericResult<CreditNoteDto>.Failure(InvoiceErrors.InvalidVersion);
+
+        if (!invoice.RowVersion.SequenceEqual(requestedVersion))
+            return GenericResult<CreditNoteDto>.Failure(InvoiceErrors.VersionConflict);
+
+        // Only issued and unsettled invoices can be credited.
+        if (invoice.Status is not (InvoiceStatus.Issued
+            or InvoiceStatus.PartiallyPaid
+            or InvoiceStatus.Overdue))
+        {
+            return GenericResult<CreditNoteDto>.Failure(InvoiceErrors.NotCreditable);
+        }
+
+        var remaining = invoice.TotalAmount - SumValidPayments(invoice);
+        if (dto.Amount > remaining)
+            return GenericResult<CreditNoteDto>.Failure(
+                InvoiceErrors.CreditExceedsRemainingBalance);
+
+        var creditDate = dto.CreditDate ?? DateOnly.FromDateTime(DateTime.UtcNow);
+
+        // Compensating record: the invoice itself is never edited (BRP-07).
+        var creditNote = new CreditNote
+        {
+            Reference = await GenerateCreditNoteReferenceAsync(cancellationToken),
+            InvoiceId = invoice.Id,
+            Amount = dto.Amount,
+            Reason = dto.Reason.Trim(),
+            CreditDate = creditDate,
+            CurrencyCode = NormalizeOptionalText(dto.CurrencyCode),
+            CreatedAt = DateTime.UtcNow
+        };
+
+        invoice.CreditNotes.Add(creditNote);
+        _repository.SetOriginalRowVersion(invoice, requestedVersion);
+
+        // TODO(DR-04 / OQ-11): post the credit journal entry here.
+
+        try
+        {
+            await _repository.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return GenericResult<CreditNoteDto>.Failure(InvoiceErrors.VersionConflict);
+        }
+
+        return GenericResult<CreditNoteDto>.Success(_mapper.Map<CreditNoteDto>(creditNote));
+    }
+
     // ---------------------------------------------------------------- helpers
 
     /// <summary>Computes a single line amount: quantity × unit price.</summary>
@@ -486,6 +603,26 @@ public sealed class InvoiceServices : IInvoiceServices
 
         return $"{prefix}-{(existing is null ? 1 : 2):D3}";
     }
+
+    /// <summary>
+    /// Generates a sequential credit note reference (CN-YYYYMMDD-NNN). The unique
+    /// index on Reference guards the remainder.
+    /// </summary>
+    private async Task<string> GenerateCreditNoteReferenceAsync(
+        CancellationToken cancellationToken)
+    {
+        var prefix = $"CN-{DateTime.UtcNow:yyyyMMdd}";
+
+        var existing = await _creditNotes.FindAsync(
+            note => note.Reference.StartsWith(prefix),
+            cancellationToken);
+
+        return $"{prefix}-{(existing is null ? 1 : 2):D3}";
+    }
+
+    /// <summary>Appends a line to an optional notes field without losing history.</summary>
+    private static string AppendNote(string? existing, string addition) =>
+        string.IsNullOrWhiteSpace(existing) ? addition : $"{existing}{Environment.NewLine}{addition}";
 
     private static bool TryDecodeVersion(string? version, out byte[] rowVersion)
     {

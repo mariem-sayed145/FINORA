@@ -43,4 +43,10 @@ public class Invoice : AuditableEntity
 
     public ICollection<InvoiceLine> Lines { get; set; } = new List<InvoiceLine>();
     public ICollection<Payment> Payments { get; set; } = new List<Payment>();
+
+    /// <summary>
+    /// Credits issued against this invoice. Each one reduces what the client owes
+    /// without altering the issued invoice itself (SRS-FR-041).
+    /// </summary>
+    public ICollection<CreditNote> CreditNotes { get; set; } = new List<CreditNote>();
 }

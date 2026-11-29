@@ -36,10 +36,15 @@ public sealed class InvoicesController : ControllerBase
         Enum.GetNames<ERP.Domain.Enums.InvoiceStatus>();
 
     private readonly IInvoiceServices _services;
+    private readonly IInvoiceJournalTraceService _journalTrace;
 
-    public InvoicesController(IInvoiceServices services)
+    public InvoicesController(
+        IInvoiceServices services,
+        IInvoiceJournalTraceService journalTrace)
     {
         _services = services ?? throw new ArgumentNullException(nameof(services));
+        _journalTrace = journalTrace ??
+            throw new ArgumentNullException(nameof(journalTrace));
     }
 
     /// <summary>Lists invoices with filtering, sorting and pagination (E116).</summary>
@@ -218,6 +223,61 @@ public sealed class InvoicesController : ControllerBase
             : MapError(result);
     }
 
+    /// <summary>Cancels an issued invoice that has no recorded payments (E126).</summary>
+    /// <param name="id">Invoice identifier.</param>
+    /// <param name="dto">Mandatory reason plus the concurrency token.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    [HttpPost("{id:guid}/cancel")]
+    public async Task<ActionResult<InvoiceDto>> Cancel(
+        Guid id,
+        [FromBody] CancelInvoiceDto dto,
+        CancellationToken cancellationToken)
+    {
+        var idempotencyError = ValidateIdempotencyKey();
+
+        if (idempotencyError is not null)
+            return idempotencyError;
+
+        var result = await _services.CancelAsync(id, dto, cancellationToken);
+        return ToActionResult(result);
+    }
+
+    /// <summary>Issues a credit against an issued invoice as a separate record (E127).</summary>
+    /// <param name="id">Invoice identifier.</param>
+    /// <param name="dto">Reason, amount and the concurrency token.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    [HttpPost("{id:guid}/credit")]
+    public async Task<ActionResult<CreditNoteDto>> Credit(
+        Guid id,
+        [FromBody] CreditInvoiceDto dto,
+        CancellationToken cancellationToken)
+    {
+        var idempotencyError = ValidateIdempotencyKey();
+
+        if (idempotencyError is not null)
+            return idempotencyError;
+
+        var credit = await _services.CreditAsync(id, dto, cancellationToken);
+
+        return credit.IsSuccess && credit.Data is not null
+            ? Ok(credit.Data)
+            : MapError(credit);
+    }
+
+    /// <summary>Returns the journal entries produced by this invoice or its payments (E129).</summary>
+    /// <param name="id">Invoice identifier.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    [HttpGet("{id:guid}/journal-entries")]
+    public async Task<ActionResult<IReadOnlyList<ERP.Application.DTOs.Accounting.JournalEntrySummaryDto>>>
+        GetJournalEntries(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _journalTrace.GetForInvoiceAsync(id, cancellationToken);
+
+        return result.IsSuccess && result.Data is not null
+            ? Ok(result.Data)
+            : MapError(result);
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private ActionResult<T> ToActionResult<T>(GenericResult<T> result) =>
@@ -238,6 +298,9 @@ public sealed class InvoicesController : ControllerBase
             InvoiceErrors.VersionConflict or
             InvoiceErrors.NotDraft or
             InvoiceErrors.LastLineCannotBeRemoved => Conflict(result),
+
+            InvoiceErrors.ReasonRequired or
+            InvoiceErrors.InvalidAmount => UnprocessableEntity(result),
 
             InvoiceErrors.NoLines or
             InvoiceErrors.InvalidAmount or

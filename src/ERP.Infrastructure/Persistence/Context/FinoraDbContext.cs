@@ -56,6 +56,7 @@ public class FinoraDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
     public DbSet<Invoice> Invoices => Set<Invoice>();
     public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
     public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
 
     // Expenses
     public DbSet<Expense> Expenses => Set<Expense>();

@@ -69,4 +69,16 @@ public interface IInvoiceServices
     Task<GenericResult<InvoiceBalanceDto>> GetBalanceAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Cancels an issued invoice that has no recorded payments (E126).</summary>
+    Task<GenericResult<InvoiceDto>> CancelAsync(
+        Guid id,
+        CancelInvoiceDto dto,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Issues a credit against an issued invoice as a separate record (E127).</summary>
+    Task<GenericResult<CreditNoteDto>> CreditAsync(
+        Guid id,
+        CreditInvoiceDto dto,
+        CancellationToken cancellationToken = default);
 }
