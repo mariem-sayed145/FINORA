@@ -3,11 +3,14 @@ using ERP.Application.DTOs.Accounting;
 using ERP.Application.DTOs.Reports;
 using ERP.Application.Services.Interfaces.Reports;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Reports;
 
 [ApiController]
 [Route("api/v1/reports")]
+[Authorize]
 public class ReportsController : ControllerBase
 {
     private readonly IReportServices _services;
@@ -19,9 +22,9 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E170 - Revenue report.
-    /// TODO(auth): require "Reports.Revenue.Read" (Management, Finance) once authentication is added.
     /// </summary>
     [HttpGet("revenue")]
+    [Authorize(Policy = Permissions.Reports.RevenueRead)]
     public async Task<ActionResult<RevenueReportDto>> GetRevenue(
         [FromQuery] GetRevenueReportQueryDto query,
         CancellationToken cancellationToken)
@@ -32,9 +35,9 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E171 - Expense report.
-    /// TODO(auth): require "Reports.Expenses.Read" (Management, Finance) once authentication is added.
     /// </summary>
     [HttpGet("expenses")]
+    [Authorize(Policy = Permissions.Reports.ExpensesRead)]
     public async Task<ActionResult<ExpenseReportDto>> GetExpenses(
         [FromQuery] GetExpenseReportQueryDto query,
         CancellationToken cancellationToken)
@@ -45,9 +48,9 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E172 - Profit and loss.
-    /// TODO(auth): require "Reports.ProfitAndLoss.Read" (Management, Finance) once authentication is added.
     /// </summary>
     [HttpGet("profit-and-loss")]
+    [Authorize(Policy = Permissions.Reports.ProfitAndLossRead)]
     public async Task<ActionResult<ProfitAndLossDto>> GetProfitAndLoss(
         [FromQuery] GetProfitAndLossQueryDto query,
         CancellationToken cancellationToken)
@@ -58,9 +61,9 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E175 - Cash flow.
-    /// TODO(auth): require "Reports.CashFlow.Read" (Management, Finance) once authentication is added.
     /// </summary>
     [HttpGet("cash-flow")]
+    [Authorize(Policy = Permissions.Reports.CashFlowRead)]
     public async Task<ActionResult<CashFlowReportDto>> GetCashFlow(
         [FromQuery] GetCashFlowQueryDto query,
         CancellationToken cancellationToken)
@@ -71,9 +74,9 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E176 - Trial balance report (same figures as E168).
-    /// TODO(auth): require "Reports.TrialBalance.Read" (Finance) once authentication is added.
     /// </summary>
     [HttpGet("trial-balance")]
+    [Authorize(Policy = Permissions.Reports.TrialBalanceRead)]
     public async Task<ActionResult<TrialBalanceDto>> GetTrialBalance(
         [FromQuery] GetTrialBalanceQueryDto query,
         CancellationToken cancellationToken)
@@ -84,9 +87,9 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E177 - Financial KPIs.
-    /// TODO(auth): require "Reports.FinancialKpis.Read" (Management) once authentication is added.
     /// </summary>
     [HttpGet("financial-kpis")]
+    [Authorize(Policy = Permissions.Reports.FinancialKpisRead)]
     public async Task<ActionResult<FinancialKpisDto>> GetFinancialKpis(
         [FromQuery] GetFinancialKpisQueryDto query,
         CancellationToken cancellationToken)
@@ -97,9 +100,9 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E173 - Accounts receivable (paged).
-    /// TODO(auth): require "Reports.AccountsReceivable.Read" (Finance, Management) once authentication is added.
     /// </summary>
     [HttpGet("accounts-receivable")]
+    [Authorize(Policy = Permissions.Reports.AccountsReceivableRead)]
     public async Task<ActionResult<AccountsReceivableDto>> GetAccountsReceivable(
         [FromQuery] GetAccountsReceivableQueryDto query,
         CancellationToken cancellationToken)
@@ -110,9 +113,10 @@ public class ReportsController : ControllerBase
 
     /// <summary>
     /// E178 - Operational KPIs.
-    /// TODO(auth): require "Reports.OperationalKpis.Read"; a manager must be limited to their own team (scope rule TBD).
+    /// TODO(auth): a manager must be limited to their own team (scope rule TBD).
     /// </summary>
     [HttpGet("operational-kpis")]
+    [Authorize(Policy = Permissions.Reports.OperationalKpisRead)]
     public async Task<ActionResult<OperationalKpisReportDto>> GetOperationalKpis(
         [FromQuery] GetOperationalKpisQueryDto query,
         CancellationToken cancellationToken)

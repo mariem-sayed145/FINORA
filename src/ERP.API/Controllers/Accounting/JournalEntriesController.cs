@@ -5,13 +5,15 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Accounting;
 using ERP.Application.Services.Interfaces.Accounting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Accounting;
 
 /// <summary>Journal entries and their lines, E152 to E164 (spec section 22.2).</summary>
-// TODO(auth): permissions JournalEntries.Read / Create / Update / Delete (roles FIN, MGT view).
 [ApiController]
 [Route("api/v1/journal-entries")]
+[Authorize]
 public sealed class JournalEntriesController : ControllerBase
 {
     private const string IdempotencyKeyHeader = "Idempotency-Key";
@@ -28,6 +30,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E152 - list journal entries, with filters, search, sorting and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesRead)]
     public async Task<ActionResult<PaginatedList<JournalEntrySummaryDto>>> GetAll(
         [FromQuery] GetJournalEntriesQueryDto query,
         CancellationToken cancellationToken)
@@ -38,6 +41,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E153 - create a Draft entry. The server sets the status, the number and the source.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesCreate)]
     public async Task<ActionResult<JournalEntryDto>> Create(
         [FromBody] CreateJournalEntryDto dto,
         CancellationToken cancellationToken)
@@ -51,11 +55,13 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E154 - get one entry with its lines.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesRead)]
     public async Task<ActionResult<JournalEntryDto>> GetById(Guid id, CancellationToken cancellationToken) =>
         ToActionResult(await _entries.GetByIdAsync(id, cancellationToken));
 
     /// <summary>E155 - change the header of a Draft entry, and optionally replace its lines.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesUpdate)]
     public async Task<ActionResult<JournalEntryDto>> Update(
         Guid id,
         [FromBody] UpdateJournalEntryDto dto,
@@ -64,6 +70,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E156 - delete a Draft entry. Send the entry's current version as the "version" query value.</summary>
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesDelete)]
     public async Task<ActionResult> Delete(
         Guid id,
         [FromQuery] string? version,
@@ -75,6 +82,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E157 - check an entry without posting it. Changes nothing.</summary>
     [HttpPost("{id:guid}/validate")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesUpdate)]
     public async Task<ActionResult<JournalEntryValidationDto>> Validate(Guid id, CancellationToken cancellationToken)
     {
         var result = await _entries.ValidateAsync(id, cancellationToken);
@@ -86,6 +94,7 @@ public sealed class JournalEntriesController : ControllerBase
     /// body again returns the first result with the header Idempotent-Replayed: true.
     /// </summary>
     [HttpPost("{id:guid}/post")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesPost)]
     public async Task<ActionResult<JournalEntryDto>> Post(
         Guid id,
         [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey,
@@ -98,6 +107,7 @@ public sealed class JournalEntriesController : ControllerBase
     /// original Reversed. Needs the Idempotency-Key header.
     /// </summary>
     [HttpPost("{id:guid}/reverse")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesReverse)]
     public async Task<ActionResult<JournalEntryDto>> Reverse(
         Guid id,
         [FromHeader(Name = IdempotencyKeyHeader)] string? idempotencyKey,
@@ -107,6 +117,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E160 - the lines of an entry.</summary>
     [HttpGet("{id:guid}/lines")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesRead)]
     public async Task<ActionResult<IReadOnlyList<JournalLineDto>>> GetLines(Guid id, CancellationToken cancellationToken)
     {
         var result = await _lines.GetLinesAsync(id, cancellationToken);
@@ -115,6 +126,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E161 - add a line to a Draft entry. Returns the entry.</summary>
     [HttpPost("{id:guid}/lines")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesUpdate)]
     public async Task<ActionResult<JournalEntryDto>> AddLine(
         Guid id,
         [FromBody] SaveJournalLineDto dto,
@@ -129,6 +141,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E162 - change a line of a Draft entry. Returns the entry.</summary>
     [HttpPut("{id:guid}/lines/{lineId:guid}")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesUpdate)]
     public async Task<ActionResult<JournalEntryDto>> UpdateLine(
         Guid id,
         Guid lineId,
@@ -138,6 +151,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E163 - remove a line of a Draft entry. Send the entry's current version as the "version" query value.</summary>
     [HttpDelete("{id:guid}/lines/{lineId:guid}")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesUpdate)]
     public async Task<ActionResult<JournalEntryDto>> RemoveLine(
         Guid id,
         Guid lineId,
@@ -147,6 +161,7 @@ public sealed class JournalEntriesController : ControllerBase
 
     /// <summary>E164 - the business transaction the entry was generated from.</summary>
     [HttpGet("{id:guid}/source")]
+    [Authorize(Policy = Permissions.Accounting.JournalEntriesRead)]
     public async Task<ActionResult<SourceReferenceDto>> GetSource(Guid id, CancellationToken cancellationToken)
     {
         var result = await _entries.GetSourceAsync(id, cancellationToken);

@@ -4,6 +4,8 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Expenses;
 using ERP.Application.Services.Interfaces.Expenses;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Expenses;
 
@@ -18,6 +20,7 @@ namespace ERP.API.Controllers.Expenses;
 /// </remarks>
 [ApiController]
 [Route("api/v1/expense-categories")]
+[Authorize]
 public sealed class ExpenseCategoriesController : ControllerBase
 {
     private static readonly string[] AllowedSortValues = ["name", "code"];
@@ -34,6 +37,7 @@ public sealed class ExpenseCategoriesController : ControllerBase
     /// <param name="query">Filter, sort and pagination parameters.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet]
+    [Authorize(Policy = Permissions.Expenses.CategoriesRead)]
     public async Task<ActionResult<PaginatedList<ExpenseCategoryDto>>> GetAll(
         [FromQuery] GetExpenseCategoriesQueryDto query,
         CancellationToken cancellationToken)
@@ -51,6 +55,7 @@ public sealed class ExpenseCategoriesController : ControllerBase
     /// <param name="dto">Category data; code and name must be unique.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost]
+    [Authorize(Policy = Permissions.Expenses.CategoriesManage)]
     public async Task<ActionResult<ExpenseCategoryDto>> Create(
         [FromBody] CreateExpenseCategoryDto dto,
         CancellationToken cancellationToken)
@@ -68,6 +73,7 @@ public sealed class ExpenseCategoriesController : ControllerBase
     /// <param name="dto">New values plus the concurrency token from the last read.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Expenses.CategoriesManage)]
     public async Task<ActionResult<ExpenseCategoryDto>> Update(
         Guid id,
         [FromBody] UpdateExpenseCategoryDto dto,
@@ -81,6 +87,7 @@ public sealed class ExpenseCategoriesController : ControllerBase
     /// <param name="id">Category identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = Permissions.Expenses.CategoriesManage)]
     public async Task<ActionResult<ExpenseCategoryDto>> Activate(
         Guid id,
         CancellationToken cancellationToken)
@@ -93,6 +100,7 @@ public sealed class ExpenseCategoriesController : ControllerBase
     /// <param name="id">Category identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Policy = Permissions.Expenses.CategoriesManage)]
     public async Task<ActionResult<ExpenseCategoryDto>> Deactivate(
         Guid id,
         CancellationToken cancellationToken)

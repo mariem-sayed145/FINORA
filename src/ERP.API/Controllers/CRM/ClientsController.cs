@@ -4,11 +4,17 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.CRM;
 using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.CRM;
 
+/// <summary>
+/// Manages clients.
+/// </summary>
 [ApiController]
 [Route("api/v1/clients")]
+[Authorize]
 public sealed class ClientsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues = ["name", "createdAt"];
@@ -17,7 +23,9 @@ public sealed class ClientsController : ControllerBase
 
     public ClientsController(IClientServices services) => _services = services;
 
+    /// <summary>Lists clients with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Crm.ClientsRead)]
     public async Task<ActionResult<PaginatedList<ClientDto>>> GetAll(
         [FromQuery] GetClientsQueryDto query,
         CancellationToken cancellationToken)
@@ -29,7 +37,9 @@ public sealed class ClientsController : ControllerBase
         return Ok(await _services.GetAllAsync(query, cancellationToken));
     }
 
+    /// <summary>Creates a client.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Crm.ClientsCreate)]
     public async Task<ActionResult<ClientDto>> Create(
         [FromBody] CreateClientDto dto,
         CancellationToken cancellationToken)
@@ -41,7 +51,9 @@ public sealed class ClientsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data.Id }, result.Data);
     }
 
+    /// <summary>Gets a client by id.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Crm.ClientsRead)]
     public async Task<ActionResult<ClientDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -50,7 +62,9 @@ public sealed class ClientsController : ControllerBase
         return ToClientResult(result);
     }
 
+    /// <summary>Updates a client.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Crm.ClientsUpdate)]
     public async Task<ActionResult<ClientDto>> Update(
         Guid id,
         [FromBody] UpdateClientDto dto,
@@ -60,19 +74,25 @@ public sealed class ClientsController : ControllerBase
         return ToClientResult(result);
     }
 
+    /// <summary>Activates a client.</summary>
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = Permissions.Crm.ClientsActivate)]
     public async Task<ActionResult<ClientDto>> Activate(
         Guid id,
         CancellationToken cancellationToken) =>
         ToClientResult(await _services.ActivateAsync(id, cancellationToken));
 
+    /// <summary>Deactivates a client.</summary>
     [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Policy = Permissions.Crm.ClientsActivate)]
     public async Task<ActionResult<ClientDto>> Deactivate(
         Guid id,
         CancellationToken cancellationToken) =>
         ToClientResult(await _services.DeactivateAsync(id, cancellationToken));
 
+    /// <summary>Deletes a client.</summary>
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.Crm.ClientsDelete)]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken cancellationToken)

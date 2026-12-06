@@ -3,13 +3,15 @@ using ERP.Application.Common.Models;
 using ERP.Application.DTOs.Accounting;
 using ERP.Application.Services.Interfaces.Accounting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Accounting;
 
 /// <summary>Account balances, E166 and E167 (spec section 22.4).</summary>
-// TODO(auth): permission Balances.Read (roles FIN, MGT view).
 [ApiController]
 [Route("api/v1/account-balances")]
+[Authorize]
 public sealed class AccountBalancesController : ControllerBase
 {
     private readonly ILedgerServices _ledger;
@@ -21,6 +23,7 @@ public sealed class AccountBalancesController : ControllerBase
 
     /// <summary>E166 - the balances of the accounts as of a date.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Accounting.BalancesRead)]
     public async Task<ActionResult<PaginatedList<AccountBalanceDto>>> GetAll(
         [FromQuery] GetAccountBalancesQueryDto query,
         CancellationToken cancellationToken)
@@ -31,6 +34,7 @@ public sealed class AccountBalancesController : ControllerBase
 
     /// <summary>E167 - the balance of one account as of a date.</summary>
     [HttpGet("{accountId:guid}")]
+    [Authorize(Policy = Permissions.Accounting.BalancesRead)]
     public async Task<ActionResult<AccountBalanceDto>> GetOne(
         Guid accountId,
         [FromQuery] GetAccountBalanceQueryDto query,

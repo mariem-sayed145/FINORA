@@ -1,4 +1,5 @@
-﻿using ERP.Infrastructure.Identity;
+﻿using ERP.Application.Common.Security;
+using ERP.Infrastructure.Identity;
 using ERP.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -116,35 +117,21 @@ public class IdentitySeeding : IEntitySeeding
     {
         var now = DateTime.UtcNow;
 
-        var permissions = new List<Permission>
-        {
-            // Identity
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222201"), Code = "Identity.Users.Read", Name = "View Users", Module = "Identity", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222202"), Code = "Identity.Users.Create", Name = "Create Users", Module = "Identity", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222203"), Code = "Identity.Users.Update", Name = "Update Users", Module = "Identity", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222204"), Code = "Identity.Users.Deactivate", Name = "Deactivate Users", Module = "Identity", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222205"), Code = "Identity.Roles.Read", Name = "View Roles", Module = "Identity", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222206"), Code = "Identity.Roles.Manage", Name = "Manage Roles", Module = "Identity", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222207"), Code = "Identity.Permissions.Read", Name = "View Permissions", Module = "Identity", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222208"), Code = "Identity.Permissions.Assign", Name = "Assign Permissions", Module = "Identity", CreatedAt = now },
-
-            // Organization
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222301"), Code = "Organization.Departments.Read", Name = "View Departments", Module = "Organization", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222302"), Code = "Organization.Departments.Create", Name = "Create Departments", Module = "Organization", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222303"), Code = "Organization.Departments.Update", Name = "Update Departments", Module = "Organization", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222304"), Code = "Organization.Departments.Activate", Name = "Activate/Deactivate Departments", Module = "Organization", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222305"), Code = "Organization.Employees.Read", Name = "View Employees", Module = "Organization", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222306"), Code = "Organization.Employees.Create", Name = "Create Employees", Module = "Organization", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222307"), Code = "Organization.Employees.Update", Name = "Update Employees", Module = "Organization", CreatedAt = now },
-            new() { Id = Guid.Parse("22222222-2222-2222-2222-222222222308"), Code = "Organization.Employees.Activate", Name = "Activate/Deactivate Employees", Module = "Organization", CreatedAt = now }
-        };
-
-        var existingCodes = await context.Permissions
+        var existingCodes = (await context.Permissions
             .Select(p => p.Code)
-            .ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken))
+            .ToHashSet();
 
-        var newPermissions = permissions
-            .Where(p => !existingCodes.Contains(p.Code))
+        var newPermissions = Permissions.Definitions
+            .Where(d => !existingCodes.Contains(d.Code))
+            .Select(d => new Permission
+            {
+                Id = d.Id,
+                Code = d.Code,
+                Name = d.Name,
+                Module = d.Module,
+                CreatedAt = now
+            })
             .ToList();
 
         if (newPermissions.Count > 0)
@@ -159,32 +146,39 @@ public class IdentitySeeding : IEntitySeeding
         RoleManager<ApplicationRole> roleManager,
         CancellationToken cancellationToken)
     {
-        var adminRole = await roleManager.FindByNameAsync("Admin");
-        if (adminRole is null)
-            return;
-
-        var allPermissionIds = await context.Permissions
-            .Select(p => p.Id)
-            .ToListAsync(cancellationToken);
-
-        var existingPermissionIds = await context.RolePermissions
-            .Where(rp => rp.RoleId == adminRole.Id)
-            .Select(rp => rp.PermissionId)
-            .ToListAsync(cancellationToken);
-
-        var missing = allPermissionIds
-            .Except(existingPermissionIds)
-            .Select(permissionId => new RolePermission
-            {
-                RoleId = adminRole.Id,
-                PermissionId = permissionId
-            })
-            .ToList();
-
-        if (missing.Count > 0)
+        // Additive only: grants missing from the default matrix are added, nothing is ever removed.
+        foreach (var (roleName, codes) in RolePermissionMatrix.Defaults)
         {
-            await context.RolePermissions.AddRangeAsync(missing, cancellationToken);
-            await context.SaveChangesAsync(cancellationToken);
+            var role = await roleManager.FindByNameAsync(roleName);
+            if (role is null)
+                continue;
+
+            var wantedCodes = codes.ToList();
+
+            var wantedIds = await context.Permissions
+                .Where(p => wantedCodes.Contains(p.Code))
+                .Select(p => p.Id)
+                .ToListAsync(cancellationToken);
+
+            var existingIds = await context.RolePermissions
+                .Where(rp => rp.RoleId == role.Id)
+                .Select(rp => rp.PermissionId)
+                .ToListAsync(cancellationToken);
+
+            var missing = wantedIds
+                .Except(existingIds)
+                .Select(permissionId => new RolePermission
+                {
+                    RoleId = role.Id,
+                    PermissionId = permissionId
+                })
+                .ToList();
+
+            if (missing.Count > 0)
+            {
+                await context.RolePermissions.AddRangeAsync(missing, cancellationToken);
+                await context.SaveChangesAsync(cancellationToken);
+            }
         }
     }
 

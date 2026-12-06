@@ -1,13 +1,15 @@
 using ERP.Application.DTOs.Accounting;
 using ERP.Application.Services.Interfaces.Reports;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Accounting;
 
 /// <summary>Trial balance, E168 (spec section 22.5).</summary>
-// TODO(auth): permission TrialBalance.Read (roles FIN, MGT view).
 [ApiController]
 [Route("api/v1/trial-balance")]
+[Authorize]
 public sealed class TrialBalanceController : ControllerBase
 {
     private readonly IReportServices _reports;
@@ -22,6 +24,7 @@ public sealed class TrialBalanceController : ControllerBase
     /// calculation as the report E176, so the two always show identical figures (AC-05).
     /// </summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Accounting.TrialBalanceRead)]
     public async Task<ActionResult<TrialBalanceDto>> Get(
         [FromQuery] GetTrialBalanceQueryDto query,
         CancellationToken cancellationToken)

@@ -4,6 +4,8 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Billing;
 using ERP.Application.Services.Interfaces.Billing;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Billing;
 
@@ -23,6 +25,7 @@ namespace ERP.API.Controllers.Billing;
 /// </remarks>
 [ApiController]
 [Route("api/v1")]
+[Authorize]
 public sealed class PaymentsController : ControllerBase
 {
     private const string IdempotencyHeaderName = "Idempotency-Key";
@@ -47,6 +50,7 @@ public sealed class PaymentsController : ControllerBase
     /// <param name="dto">Amount, date, method and optional reference.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("invoices/{invoiceId:guid}/payments")]
+    [Authorize(Policy = Permissions.Billing.PaymentsRecord)]
     public async Task<ActionResult<PaymentResultDto>> Record(
         Guid invoiceId,
         [FromBody] CreatePaymentDto dto,
@@ -72,6 +76,7 @@ public sealed class PaymentsController : ControllerBase
     /// <param name="query">Filter, sort and pagination parameters.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("invoices/{invoiceId:guid}/payments")]
+    [Authorize(Policy = Permissions.Billing.PaymentsRead)]
     public async Task<ActionResult<PaginatedList<PaymentDto>>> GetForInvoice(
         Guid invoiceId,
         [FromQuery] GetPaymentsQueryDto query,
@@ -94,6 +99,7 @@ public sealed class PaymentsController : ControllerBase
     /// <param name="query">Filter, sort and pagination parameters.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("payments")]
+    [Authorize(Policy = Permissions.Billing.PaymentsRead)]
     public async Task<ActionResult<PaginatedList<PaymentDto>>> GetAll(
         [FromQuery] GetPaymentsQueryDto query,
         CancellationToken cancellationToken)
@@ -111,6 +117,7 @@ public sealed class PaymentsController : ControllerBase
     /// <param name="paymentId">Payment identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("payments/{paymentId:guid}")]
+    [Authorize(Policy = Permissions.Billing.PaymentsRead)]
     public async Task<ActionResult<PaymentDto>> GetById(
         Guid paymentId,
         CancellationToken cancellationToken)
@@ -127,6 +134,7 @@ public sealed class PaymentsController : ControllerBase
     /// <param name="dto">Reason, optional reversal date and the concurrency token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("payments/{paymentId:guid}/reverse")]
+    [Authorize(Policy = Permissions.Billing.PaymentsReverse)]
     public async Task<ActionResult<PaymentResultDto>> Reverse(
         Guid paymentId,
         [FromBody] ReversePaymentDto dto,

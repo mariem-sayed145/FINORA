@@ -4,11 +4,17 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.CRM;
 using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.CRM;
 
+/// <summary>
+/// Logs and reads CRM activities.
+/// </summary>
 [ApiController]
 [Route("api/v1/crm-activities")]
+[Authorize]
 public sealed class CrmActivitiesController : ControllerBase
 {
     private static readonly string[] EntityTypes = ["Lead", "Opportunity", "Client"];
@@ -17,7 +23,9 @@ public sealed class CrmActivitiesController : ControllerBase
 
     public CrmActivitiesController(ICrmActivityServices services) => _services = services;
 
+    /// <summary>Logs a CRM activity against a CRM record.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Crm.ActivitiesCreate)]
     public async Task<ActionResult<CrmActivityDto>> Create(
         [FromBody] CreateCrmActivityDto dto,
         CancellationToken cancellationToken)
@@ -33,7 +41,9 @@ public sealed class CrmActivitiesController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, result.Data);
     }
 
+    /// <summary>Lists CRM activities with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Crm.ActivitiesRead)]
     public async Task<ActionResult<PaginatedList<CrmActivityDto>>> GetAll(
         [FromQuery] GetCrmActivitiesQueryDto query,
         CancellationToken cancellationToken)
@@ -45,7 +55,9 @@ public sealed class CrmActivitiesController : ControllerBase
         return Ok(await _services.GetAllAsync(query, cancellationToken));
     }
 
+    /// <summary>Gets a CRM activity by id.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Crm.ActivitiesRead)]
     public async Task<ActionResult<CrmActivityDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)

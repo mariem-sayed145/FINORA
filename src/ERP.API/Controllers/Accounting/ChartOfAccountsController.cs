@@ -4,13 +4,15 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Accounting;
 using ERP.Application.Services.Interfaces.Accounting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Accounting;
 
 /// <summary>Chart of accounts, E146 to E151 (spec section 22.1).</summary>
-// TODO(auth): permissions Accounts.Read for the reads and Accounts.Manage for the writes (roles FIN, MGT view).
 [ApiController]
 [Route("api/v1/chart-of-accounts")]
+[Authorize]
 public sealed class ChartOfAccountsController : ControllerBase
 {
     private readonly IAccountServices _accounts;
@@ -22,6 +24,7 @@ public sealed class ChartOfAccountsController : ControllerBase
 
     /// <summary>E146 - list accounts, with filters, search, sorting and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Accounting.AccountsRead)]
     public async Task<ActionResult<PaginatedList<AccountDto>>> GetAll(
         [FromQuery] GetAccountsQueryDto query,
         CancellationToken cancellationToken)
@@ -32,6 +35,7 @@ public sealed class ChartOfAccountsController : ControllerBase
 
     /// <summary>E147 - create an account.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Accounting.AccountsManage)]
     public async Task<ActionResult<AccountDto>> Create(
         [FromBody] CreateAccountDto dto,
         CancellationToken cancellationToken)
@@ -45,11 +49,13 @@ public sealed class ChartOfAccountsController : ControllerBase
 
     /// <summary>E148 - get one account.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Accounting.AccountsRead)]
     public async Task<ActionResult<AccountDto>> GetById(Guid id, CancellationToken cancellationToken) =>
         ToActionResult(await _accounts.GetByIdAsync(id, cancellationToken));
 
     /// <summary>E149 - update name, parent and description (code and type too, until the account has posted lines).</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Accounting.AccountsManage)]
     public async Task<ActionResult<AccountDto>> Update(
         Guid id,
         [FromBody] UpdateAccountDto dto,
@@ -58,6 +64,7 @@ public sealed class ChartOfAccountsController : ControllerBase
 
     /// <summary>E150 - activate an account.</summary>
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = Permissions.Accounting.AccountsManage)]
     public async Task<ActionResult<AccountDto>> Activate(
         Guid id,
         [FromBody] AccountStateChangeDto dto,
@@ -66,6 +73,7 @@ public sealed class ChartOfAccountsController : ControllerBase
 
     /// <summary>E151 - deactivate an account (refused while Draft entries still use it).</summary>
     [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Policy = Permissions.Accounting.AccountsManage)]
     public async Task<ActionResult<AccountDto>> Deactivate(
         Guid id,
         [FromBody] AccountStateChangeDto dto,

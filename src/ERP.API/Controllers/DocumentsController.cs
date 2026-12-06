@@ -3,9 +3,13 @@ using ERP.Application.DTOs.Documents;
 using ERP.Application.Services.Documents;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers;
 
+/// <summary>
+/// Uploads, lists, downloads and links documents to business entities.
+/// </summary>
 [ApiController]
 [Route("api/v1/documents")]
 [Authorize]
@@ -18,8 +22,10 @@ public sealed class DocumentsController : ControllerBase
         _service = service;
     }
 
+    /// <summary>Uploads a document (max 10 MB) and links it to a business entity.</summary>
     [HttpPost]
     [RequestSizeLimit(10 * 1024 * 1024)]
+    [Authorize(Policy = Permissions.Documents.DocumentsUpload)]
     public async Task<IActionResult> Upload(
         IFormFile file,
         [FromForm] string category,
@@ -53,7 +59,9 @@ public sealed class DocumentsController : ControllerBase
             result);
     }
 
+    /// <summary>Lists documents with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Documents.DocumentsRead)]
     public async Task<IActionResult> GetAll(
         [FromQuery] DocumentQueryDto query,
         CancellationToken ct)
@@ -61,7 +69,9 @@ public sealed class DocumentsController : ControllerBase
         return Ok(await _service.GetAllAsync(query, ct));
     }
 
+    /// <summary>Gets document metadata.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Documents.DocumentsRead)]
     public async Task<IActionResult> GetById(
         Guid id,
         CancellationToken ct)
@@ -71,7 +81,9 @@ public sealed class DocumentsController : ControllerBase
         return result == null ? NotFound() : Ok(result);
     }
 
+    /// <summary>Updates document metadata.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Documents.DocumentsUpdate)]
     public async Task<IActionResult> Update(
         Guid id,
         UpdateDocumentDto dto,
@@ -82,7 +94,9 @@ public sealed class DocumentsController : ControllerBase
         return result == null ? NotFound() : Ok(result);
     }
 
+    /// <summary>Downloads the document content.</summary>
     [HttpGet("{id:guid}/content")]
+    [Authorize(Policy = Permissions.Documents.DocumentsRead)]
     public async Task<IActionResult> Download(
         Guid id,
         CancellationToken ct)
@@ -100,7 +114,9 @@ public sealed class DocumentsController : ControllerBase
             result.Value.FileName);
     }
 
+    /// <summary>Deletes a document.</summary>
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = Permissions.Documents.DocumentsDelete)]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken ct)
@@ -110,7 +126,9 @@ public sealed class DocumentsController : ControllerBase
         return result ? NoContent() : NotFound();
     }
 
+    /// <summary>Links a document to another business entity.</summary>
     [HttpPost("{id:guid}/associations")]
+    [Authorize(Policy = Permissions.Documents.DocumentsUpdate)]
     public async Task<IActionResult> AddAssociation(
         Guid id,
         CreateDocumentAssociationDto dto,
@@ -123,7 +141,9 @@ public sealed class DocumentsController : ControllerBase
             : CreatedAtAction(nameof(GetById), new { id }, result);
     }
 
+    /// <summary>Removes a link between a document and an entity.</summary>
     [HttpDelete("{id:guid}/associations/{associationId:guid}")]
+    [Authorize(Policy = Permissions.Documents.DocumentsUpdate)]
     public async Task<IActionResult> RemoveAssociation(
         Guid id,
         Guid associationId,

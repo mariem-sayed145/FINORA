@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>
+/// The signed-in user's own notifications. Every endpoint is limited to the caller's notifications, so no extra permission is required.
+/// </summary>
 [ApiController]
 [Route("api/v1/notifications")]
 [Authorize]
@@ -19,6 +22,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E184: Get notifications
+    /// <summary>Lists the signed-in user's notifications.</summary>
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] GetNotificationsQueryDto query,
@@ -55,6 +59,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E185: Get notification by ID
+    /// <summary>Gets one of the signed-in user's notifications.</summary>
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(
         Guid id,
@@ -74,6 +79,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E186: Mark one notification as read
+    /// <summary>Marks a notification as read.</summary>
     [HttpPost("{id:guid}/read")]
     public async Task<IActionResult> MarkAsRead(
         Guid id,
@@ -93,6 +99,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E187: Mark all notifications as read
+    /// <summary>Marks all of the signed-in user's notifications as read.</summary>
     [HttpPost("read-all")]
     public async Task<IActionResult> MarkAllAsRead(
         [FromBody] MarkAllNotificationsReadDto? dto,
@@ -115,6 +122,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E188: Get unread count
+    /// <summary>Returns the number of unread notifications.</summary>
     [HttpGet("unread-count")]
     public async Task<IActionResult> GetUnreadCount(
         CancellationToken ct)

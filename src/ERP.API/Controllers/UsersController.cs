@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>
+/// Manages system user accounts and their role assignments.
+/// </summary>
 [ApiController]
 [Route("api/v1/users")]
 [Authorize]
@@ -17,6 +20,7 @@ public class UsersController : ControllerBase
         _userService = userService;
     }
 
+    /// <summary>Lists users with optional filtering and paging.</summary>
     [HttpGet]
     [Authorize(Policy = "Identity.Users.Read")]
     public async Task<IActionResult> GetAll(
@@ -27,6 +31,7 @@ public class UsersController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Gets a single user by id.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = "Identity.Users.Read")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
@@ -35,6 +40,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Creates a user account.</summary>
     [HttpPost]
     [Authorize(Policy = "Identity.Users.Create")]
     public async Task<IActionResult> Create(
@@ -48,6 +54,7 @@ public class UsersController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
+    /// <summary>Updates a user's profile data.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "Identity.Users.Update")]
     public async Task<IActionResult> Update(
@@ -68,6 +75,7 @@ public class UsersController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Deactivates a user so they can no longer sign in.</summary>
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = "Identity.Users.Deactivate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
@@ -76,6 +84,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
     }
 
+    /// <summary>Re-activates a previously deactivated user.</summary>
     [HttpPost("{id:guid}/activate")]
     [Authorize(Policy = "Identity.Users.Update")]
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
@@ -84,6 +93,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
     }
 
+    /// <summary>Replaces the roles assigned to a user.</summary>
     [HttpPut("{id:guid}/roles")]
     [Authorize(Policy = "Identity.Users.Update")]
     public async Task<IActionResult> AssignRoles(
@@ -95,6 +105,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Lists the roles assigned to a user.</summary>
     [HttpGet("{id:guid}/roles")]
     [Authorize(Policy = "Identity.Users.Read")]
     public async Task<IActionResult> GetRoles(Guid id, CancellationToken cancellationToken)

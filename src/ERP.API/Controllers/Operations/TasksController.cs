@@ -4,11 +4,17 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Operations.Tasks;
 using ERP.Application.Services.Interfaces.Operations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Operations;
 
+/// <summary>
+/// Manages tasks inside assignments and reports employee workload.
+/// </summary>
 [ApiController]
 [Route("api/v1/tasks")]
+[Authorize]
 public sealed class TasksController : ControllerBase
 {
     private readonly ITaskItemServices _services;
@@ -19,7 +25,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E092
+    /// <summary>Lists tasks with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Operations.TasksRead)]
     public async Task<ActionResult<PaginatedList<TaskDto>>> GetAll(
         [FromQuery] GetTasksQueryDto query,
         CancellationToken ct)
@@ -42,7 +50,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E093
+    /// <summary>Creates a task.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Operations.TasksCreate)]
     public async Task<ActionResult<TaskDto>> Create(
         CreateTaskDto dto, CancellationToken ct)
     {
@@ -56,7 +66,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E094
+    /// <summary>Gets a task by id.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Operations.TasksRead)]
     public async Task<ActionResult<TaskDto>> GetById(
         Guid id, CancellationToken ct)
     {
@@ -65,7 +77,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E095
+    /// <summary>Updates a task.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Operations.TasksUpdate)]
     public async Task<ActionResult<TaskDto>> Update(
         Guid id, UpdateTaskDto dto, CancellationToken ct)
     {
@@ -74,7 +88,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E096
+    /// <summary>Assigns a task to an employee.</summary>
     [HttpPost("{id:guid}/assign")]
+    [Authorize(Policy = Permissions.Operations.TasksAssign)]
     public async Task<ActionResult<TaskDto>> Assign(
         Guid id, AssignTaskDto dto, CancellationToken ct)
     {
@@ -83,7 +99,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E097
+    /// <summary>Changes the status of a task.</summary>
     [HttpPost("{id:guid}/status")]
+    [Authorize(Policy = Permissions.Operations.TasksChangeStatus)]
     public async Task<ActionResult<TaskDto>> UpdateStatus(
         Guid id, UpdateTaskStatusDto dto, CancellationToken ct)
     {
@@ -92,7 +110,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E098
+    /// <summary>Returns the status history of a task.</summary>
     [HttpGet("{id:guid}/status-history")]
+    [Authorize(Policy = Permissions.Operations.TasksRead)]
     public async Task<ActionResult<IReadOnlyList<TaskStatusHistoryDto>>>
         GetStatusHistory(Guid id, CancellationToken ct)
     {
@@ -105,7 +125,9 @@ public sealed class TasksController : ControllerBase
     }
 
     // E099
+    /// <summary>Returns the current workload per employee.</summary>
     [HttpGet("/api/v1/workload")]
+    [Authorize(Policy = Permissions.Operations.WorkloadRead)]
     public async Task<ActionResult<IReadOnlyList<EmployeeWorkloadDto>>>
         GetWorkload(CancellationToken ct)
     {

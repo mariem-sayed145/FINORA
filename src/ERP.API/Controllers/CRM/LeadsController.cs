@@ -4,11 +4,17 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.CRM;
 using ERP.Application.Services.Interfaces.CRM;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.CRM;
 
+/// <summary>
+/// Manages sales leads and their qualification lifecycle.
+/// </summary>
 [ApiController]
 [Route("api/v1/leads")]
+[Authorize]
 public class LeadsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues = { "name", "createdAt", "status" };
@@ -20,7 +26,9 @@ public class LeadsController : ControllerBase
         _services = services;
     }
 
+    /// <summary>Lists leads with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Crm.LeadsRead)]
     public async Task<ActionResult<PaginatedList<LeadDto>>> GetAll(
         [FromQuery] GetLeadsQueryDto query,
         CancellationToken cancellationToken)
@@ -32,7 +40,9 @@ public class LeadsController : ControllerBase
         return Ok(await _services.GetAllPaginatedAsync(query, cancellationToken));
     }
 
+    /// <summary>Lists all leads without paging.</summary>
     [HttpGet("all")]
+    [Authorize(Policy = Permissions.Crm.LeadsRead)]
     public async Task<ActionResult<IReadOnlyList<LeadDto>>> GetAllUnpaginated(
         [FromQuery] GetLeadsQueryDto query,
         CancellationToken cancellationToken)
@@ -44,14 +54,18 @@ public class LeadsController : ControllerBase
         return Ok(await _services.GetAllAsync(query, cancellationToken));
     }
 
+    /// <summary>Gets a lead by id.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Crm.LeadsRead)]
     public async Task<ActionResult<LeadDto>> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _services.GetByIdAsync(id, cancellationToken);
         return ToActionResult(result);
     }
 
+    /// <summary>Creates a lead.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Crm.LeadsCreate)]
     public async Task<ActionResult<LeadDto>> Create(
         [FromBody] CreateLeadDto createLeadDto,
         CancellationToken cancellationToken)
@@ -64,7 +78,9 @@ public class LeadsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data.Id }, result.Data);
     }
 
+    /// <summary>Updates a lead.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Crm.LeadsUpdate)]
     public async Task<ActionResult<LeadDto>> Update(
         Guid id,
         [FromBody] UpdateLeadDto updateLeadDto,
@@ -74,7 +90,9 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Marks a lead as contacted.</summary>
     [HttpPost("{id:guid}/contact")]
+    [Authorize(Policy = Permissions.Crm.LeadsChangeStatus)]
     public async Task<ActionResult<LeadDto>> MarkContacted(
         Guid id,
         [FromBody] LeadNoteDto request,
@@ -85,7 +103,9 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Qualifies a lead so it can become an opportunity.</summary>
     [HttpPost("{id:guid}/qualify")]
+    [Authorize(Policy = Permissions.Crm.LeadsChangeStatus)]
     public async Task<ActionResult<LeadDto>> Qualify(
         Guid id,
         [FromBody] LeadNoteDto request,
@@ -96,7 +116,9 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Disqualifies a lead.</summary>
     [HttpPost("{id:guid}/disqualify")]
+    [Authorize(Policy = Permissions.Crm.LeadsChangeStatus)]
     public async Task<ActionResult<LeadDto>> Disqualify(
         Guid id,
         [FromBody] DisqualifyLeadDto request,
@@ -107,7 +129,9 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Reopens a disqualified lead.</summary>
     [HttpPost("{id:guid}/reopen")]
+    [Authorize(Policy = Permissions.Crm.LeadsChangeStatus)]
     public async Task<ActionResult<LeadDto>> Reopen(
         Guid id,
         [FromBody] LeadNoteDto request,

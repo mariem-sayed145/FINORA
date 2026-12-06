@@ -2,11 +2,14 @@ using ERP.Application.Common.Errors;
 using ERP.Application.DTOs.Dashboards;
 using ERP.Application.Services.Interfaces.Dashboards;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Dashboards;
 
 [ApiController]
 [Route("api/v1/dashboards")]
+[Authorize]
 public class DashboardsController : ControllerBase
 {
     private readonly IDashboardServices _services;
@@ -18,9 +21,9 @@ public class DashboardsController : ControllerBase
 
     /// <summary>
     /// E180 - CEO / Management dashboard.
-    /// TODO(auth): restrict to the Management role / "Dashboards.Management.Read" permission once authentication is added.
     /// </summary>
     [HttpGet("management")]
+    [Authorize(Policy = Permissions.Dashboards.ManagementRead)]
     public async Task<ActionResult<ManagementDashboardDto>> GetManagement(
         [FromQuery] GetManagementDashboardQueryDto query,
         CancellationToken cancellationToken)
@@ -36,9 +39,9 @@ public class DashboardsController : ControllerBase
 
     /// <summary>
     /// E181 - Finance dashboard.
-    /// TODO(auth): restrict to the Finance role / "Dashboards.Finance.Read" permission once authentication is added.
     /// </summary>
     [HttpGet("finance")]
+    [Authorize(Policy = Permissions.Dashboards.FinanceRead)]
     public async Task<ActionResult<FinanceDashboardDto>> GetFinance(
         [FromQuery] GetFinanceDashboardQueryDto query,
         CancellationToken cancellationToken)
@@ -54,9 +57,10 @@ public class DashboardsController : ControllerBase
 
     /// <summary>
     /// E182 - Manager dashboard (the manager's own assignments and team).
-    /// TODO(auth): take the manager from the signed-in user, drop employeeId, and require "Dashboards.Manager.Read".
+    /// TODO(auth): take the manager from the signed-in user, and drop employeeId.
     /// </summary>
     [HttpGet("manager")]
+    [Authorize(Policy = Permissions.Dashboards.ManagerRead)]
     public async Task<ActionResult<ManagerDashboardDto>> GetManager(
         [FromQuery] GetManagerDashboardQueryDto query,
         CancellationToken cancellationToken)
@@ -71,9 +75,10 @@ public class DashboardsController : ControllerBase
 
     /// <summary>
     /// E183 - Employee dashboard (own data only).
-    /// TODO(auth): take the employee from the signed-in user, drop employeeId, and require "Dashboards.Employee.Read".
+    /// TODO(auth): take the employee from the signed-in user, and drop employeeId.
     /// </summary>
     [HttpGet("employee")]
+    [Authorize(Policy = Permissions.Dashboards.EmployeeRead)]
     public async Task<ActionResult<EmployeeDashboardDto>> GetEmployee(
         [FromQuery] GetEmployeeDashboardQueryDto query,
         CancellationToken cancellationToken)

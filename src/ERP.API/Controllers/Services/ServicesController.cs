@@ -4,11 +4,17 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Services;
 using ERP.Application.Services.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Services;
 
+/// <summary>
+/// Manages the catalog of services the company sells.
+/// </summary>
 [ApiController]
 [Route("api/v1/services")]
+[Authorize]
 public sealed class ServicesController : ControllerBase
 {
     private static readonly string[] AllowedSortValues = ["name", "code"];
@@ -21,7 +27,9 @@ public sealed class ServicesController : ControllerBase
         _services = services;
     }
 
+    /// <summary>Lists catalog services with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Contracts.ServicesRead)]
     public async Task<ActionResult<PaginatedList<ServiceDto>>> GetAll(
         [FromQuery] GetServicesQueryDto query,
         CancellationToken cancellationToken)
@@ -53,7 +61,9 @@ public sealed class ServicesController : ControllerBase
         return Ok(result);
     }
     
+    /// <summary>Creates a catalog service.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Contracts.ServicesCreate)]
     public async Task<ActionResult<ServiceDto>> Create(
         [FromBody] CreateServiceDto dto,
         CancellationToken cancellationToken)
@@ -66,7 +76,9 @@ public sealed class ServicesController : ControllerBase
         return Created($"/api/v1/services/{result.Data.Id}", result.Data);
     }
 
+    /// <summary>Gets a catalog service by id.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Contracts.ServicesRead)]
     public async Task<ActionResult<ServiceDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -75,7 +87,9 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Updates a catalog service.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Contracts.ServicesUpdate)]
     public async Task<ActionResult<ServiceDto>> Update(
         Guid id,
         [FromBody] UpdateServiceDto dto,
@@ -85,7 +99,9 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
     
+    /// <summary>Activates a catalog service.</summary>
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = Permissions.Contracts.ServicesActivate)]
     public async Task<ActionResult<ServiceDto>> Activate(
         Guid id,
         CancellationToken cancellationToken)
@@ -94,7 +110,9 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Deactivates a catalog service.</summary>
     [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Policy = Permissions.Contracts.ServicesActivate)]
     public async Task<ActionResult<ServiceDto>> Deactivate(
         Guid id,
         CancellationToken cancellationToken)

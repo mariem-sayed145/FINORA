@@ -4,11 +4,17 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Operations;
 using ERP.Application.Services.Interfaces.Operations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Operations;
 
+/// <summary>
+/// Turns contracted services into assignments and tracks their delivery.
+/// </summary>
 [ApiController]
 [Route("api/v1/assignments")]
+[Authorize]
 public sealed class AssignmentsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -27,7 +33,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E083
+    /// <summary>Lists assignments with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Operations.AssignmentsRead)]
     public async Task<ActionResult<PaginatedList<AssignmentDto>>> GetAll(
         [FromQuery] GetAssignmentsQueryDto query,
         CancellationToken cancellationToken)
@@ -42,7 +50,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E084
+    /// <summary>Creates an assignment from a contracted service.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Operations.AssignmentsCreate)]
     public async Task<ActionResult<AssignmentDto>> Create(
         [FromBody] CreateAssignmentDto dto,
         CancellationToken cancellationToken)
@@ -60,7 +70,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E085
+    /// <summary>Gets an assignment by id.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Operations.AssignmentsRead)]
     public async Task<ActionResult<AssignmentDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -72,7 +84,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E086
+    /// <summary>Assigns the responsible manager.</summary>
     [HttpPost("{id:guid}/assign-manager")]
+    [Authorize(Policy = Permissions.Operations.AssignmentsManage)]
     public async Task<ActionResult<AssignmentDto>> AssignManager(
         Guid id,
         [FromBody] AssignManagerDto dto,
@@ -85,7 +99,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E087
+    /// <summary>Puts an assignment on hold.</summary>
     [HttpPost("{id:guid}/hold")]
+    [Authorize(Policy = Permissions.Operations.AssignmentsManage)]
     public async Task<ActionResult<AssignmentDto>> Hold(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -98,7 +114,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E088
+    /// <summary>Resumes an assignment that is on hold.</summary>
     [HttpPost("{id:guid}/resume")]
+    [Authorize(Policy = Permissions.Operations.AssignmentsManage)]
     public async Task<ActionResult<AssignmentDto>> Resume(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -111,7 +129,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E089
+    /// <summary>Cancels an assignment.</summary>
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Policy = Permissions.Operations.AssignmentsManage)]
     public async Task<ActionResult<AssignmentDto>> Cancel(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -124,7 +144,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E090
+    /// <summary>Marks an assignment as completed.</summary>
     [HttpPost("{id:guid}/complete")]
+    [Authorize(Policy = Permissions.Operations.AssignmentsManage)]
     public async Task<ActionResult<AssignmentDto>> Complete(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -137,7 +159,9 @@ public sealed class AssignmentsController : ControllerBase
     }
 
     // E091
+    /// <summary>Returns the task-based progress of an assignment.</summary>
     [HttpGet("{id:guid}/progress")]
+    [Authorize(Policy = Permissions.Operations.AssignmentsRead)]
     public async Task<ActionResult<AssignmentProgressDto>> GetProgress(
         Guid id,
         CancellationToken cancellationToken)

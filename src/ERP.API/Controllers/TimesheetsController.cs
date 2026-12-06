@@ -4,9 +4,13 @@ using ERP.Application.DTOs.Operations.Timesheets;
 using ERP.Application.Services.Interfaces.Operations;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers;
 
+/// <summary>
+/// Records time against tasks and runs the submit/approve workflow.
+/// </summary>
 [ApiController]
 [Route("api/v1/timesheets")]
 [Authorize]
@@ -19,7 +23,9 @@ public sealed class TimesheetsController : ControllerBase
         _service = service;
     }
 
+    /// <summary>Creates a timesheet entry.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Operations.TimesheetsCreate)]
     public async Task<IActionResult> Create(
         CreateTimesheetDto dto,
         CancellationToken ct)
@@ -38,7 +44,9 @@ public sealed class TimesheetsController : ControllerBase
             result.Data);
     }
 
+    /// <summary>Lists timesheets with filtering and paging.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Operations.TimesheetsRead)]
     public async Task<IActionResult> GetAll(
         [FromQuery] GetTimesheetsQueryDto query,
         CancellationToken ct)
@@ -54,7 +62,9 @@ public sealed class TimesheetsController : ControllerBase
         return Ok(await _service.GetAllAsync(query, ct));
     }
 
+    /// <summary>Gets a timesheet by id.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Operations.TimesheetsRead)]
     public async Task<IActionResult> GetById(
         Guid id,
         CancellationToken ct)
@@ -66,7 +76,9 @@ public sealed class TimesheetsController : ControllerBase
             : Ok(result.Data);
     }
 
+    /// <summary>Updates a draft timesheet.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Operations.TimesheetsUpdate)]
     public async Task<IActionResult> Update(
         Guid id,
         UpdateTimesheetDto dto,
@@ -83,7 +95,9 @@ public sealed class TimesheetsController : ControllerBase
             : Ok(result.Data);
     }
 
+    /// <summary>Submits a timesheet for approval.</summary>
     [HttpPost("{id:guid}/submit")]
+    [Authorize(Policy = Permissions.Operations.TimesheetsSubmit)]
     public async Task<IActionResult> Submit(
         Guid id,
         CancellationToken ct)
@@ -98,7 +112,9 @@ public sealed class TimesheetsController : ControllerBase
             : Ok(result.Data);
     }
 
+    /// <summary>Approves a submitted timesheet.</summary>
     [HttpPost("{id:guid}/approve")]
+    [Authorize(Policy = Permissions.Operations.TimesheetsApprove)]
     public async Task<IActionResult> Approve(
         Guid id,
         CancellationToken ct)
@@ -113,7 +129,9 @@ public sealed class TimesheetsController : ControllerBase
             : Ok(result.Data);
     }
 
+    /// <summary>Rejects a submitted timesheet.</summary>
     [HttpPost("{id:guid}/reject")]
+    [Authorize(Policy = Permissions.Operations.TimesheetsApprove)]
     public async Task<IActionResult> Reject(
         Guid id,
         CancellationToken ct)

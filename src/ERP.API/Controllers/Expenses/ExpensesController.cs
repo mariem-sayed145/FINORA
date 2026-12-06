@@ -4,6 +4,8 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Expenses;
 using ERP.Application.Services.Interfaces.Expenses;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Expenses;
 
@@ -17,6 +19,7 @@ namespace ERP.API.Controllers.Expenses;
 /// </remarks>
 [ApiController]
 [Route("api/v1/expenses")]
+[Authorize]
 public sealed class ExpensesController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -35,6 +38,7 @@ public sealed class ExpensesController : ControllerBase
     /// <param name="query">Filter, sort and pagination parameters.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet]
+    [Authorize(Policy = Permissions.Expenses.ExpensesRead)]
     public async Task<ActionResult<PaginatedList<ExpenseDto>>> GetAll(
         [FromQuery] GetExpensesQueryDto query,
         CancellationToken cancellationToken)
@@ -52,6 +56,7 @@ public sealed class ExpensesController : ControllerBase
     /// <param name="dto">Expense data; the category must exist and be active.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost]
+    [Authorize(Policy = Permissions.Expenses.ExpensesCreate)]
     public async Task<ActionResult<ExpenseDto>> Create(
         [FromBody] CreateExpenseDto dto,
         CancellationToken cancellationToken)
@@ -68,6 +73,7 @@ public sealed class ExpensesController : ControllerBase
     /// <param name="id">Expense identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Expenses.ExpensesRead)]
     public async Task<ActionResult<ExpenseDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -81,6 +87,7 @@ public sealed class ExpensesController : ControllerBase
     /// <param name="dto">New values plus the concurrency token from the last read.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Expenses.ExpensesUpdate)]
     public async Task<ActionResult<ExpenseDto>> Update(
         Guid id,
         [FromBody] UpdateExpenseDto dto,
@@ -95,6 +102,7 @@ public sealed class ExpensesController : ControllerBase
     /// <param name="dto">Concurrency token from the last read.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/approve")]
+    [Authorize(Policy = Permissions.Expenses.ExpensesApprove)]
     public async Task<ActionResult<ExpenseDto>> Approve(
         Guid id,
         [FromBody] ApproveExpenseDto dto,
@@ -109,6 +117,7 @@ public sealed class ExpensesController : ControllerBase
     /// <param name="dto">Reason for the rejection plus the concurrency token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/reject")]
+    [Authorize(Policy = Permissions.Expenses.ExpensesApprove)]
     public async Task<ActionResult<ExpenseDto>> Reject(
         Guid id,
         [FromBody] RejectExpenseDto dto,

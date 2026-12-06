@@ -4,6 +4,8 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Billing;
 using ERP.Application.Services.Interfaces.Billing;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Billing;
 
@@ -23,6 +25,7 @@ namespace ERP.API.Controllers.Billing;
 /// </remarks>
 [ApiController]
 [Route("api/v1/invoices")]
+[Authorize]
 public sealed class InvoicesController : ControllerBase
 {
     private const string IdempotencyHeaderName = "Idempotency-Key";
@@ -51,6 +54,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="query">Filter, sort and pagination parameters.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet]
+    [Authorize(Policy = Permissions.Billing.InvoicesRead)]
     public async Task<ActionResult<PaginatedList<InvoiceDto>>> GetAll(
         [FromQuery] GetInvoicesQueryDto query,
         CancellationToken cancellationToken)
@@ -68,6 +72,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="dto">Client, links, due date and the billed lines.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost]
+    [Authorize(Policy = Permissions.Billing.InvoicesCreate)]
     public async Task<ActionResult<InvoiceDto>> Create(
         [FromBody] CreateInvoiceDto dto,
         CancellationToken cancellationToken)
@@ -88,6 +93,7 @@ public sealed class InvoicesController : ControllerBase
     /// <summary>Previews invoice totals without persisting anything (E120).</summary>
     /// <param name="dto">Lines plus tax and discount amounts.</param>
     [HttpPost("calculate")]
+    [Authorize(Policy = Permissions.Billing.InvoicesCreate)]
     public ActionResult<InvoiceTotalsDto> Calculate(
         [FromBody] CalculateInvoiceTotalsDto dto)
     {
@@ -102,6 +108,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="id">Invoice identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = Permissions.Billing.InvoicesRead)]
     public async Task<ActionResult<InvoiceDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -115,6 +122,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="dto">New header values plus the concurrency token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = Permissions.Billing.InvoicesUpdate)]
     public async Task<ActionResult<InvoiceDto>> Update(
         Guid id,
         [FromBody] UpdateInvoiceDto dto,
@@ -128,6 +136,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="id">Invoice identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("{id:guid}/lines")]
+    [Authorize(Policy = Permissions.Billing.InvoicesRead)]
     public async Task<ActionResult<IReadOnlyList<InvoiceLineDto>>> GetLines(
         Guid id,
         CancellationToken cancellationToken)
@@ -144,6 +153,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="dto">The new line.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/lines")]
+    [Authorize(Policy = Permissions.Billing.InvoicesUpdate)]
     public async Task<ActionResult<InvoiceDto>> AddLine(
         Guid id,
         [FromBody] CreateInvoiceLineDto dto,
@@ -159,6 +169,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="dto">New line values plus the invoice concurrency token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPut("{id:guid}/lines/{lineId:guid}")]
+    [Authorize(Policy = Permissions.Billing.InvoicesUpdate)]
     public async Task<ActionResult<InvoiceDto>> UpdateLine(
         Guid id,
         Guid lineId,
@@ -177,6 +188,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="version">Invoice concurrency token from the last read.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpDelete("{id:guid}/lines/{lineId:guid}")]
+    [Authorize(Policy = Permissions.Billing.InvoicesUpdate)]
     public async Task<ActionResult<InvoiceDto>> RemoveLine(
         Guid id,
         Guid lineId,
@@ -194,6 +206,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="dto">Issue date, due date and the concurrency token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/issue")]
+    [Authorize(Policy = Permissions.Billing.InvoicesIssue)]
     public async Task<ActionResult<InvoiceDto>> Issue(
         Guid id,
         [FromBody] IssueInvoiceDto dto,
@@ -212,6 +225,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="id">Invoice identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("{id:guid}/balance")]
+    [Authorize(Policy = Permissions.Billing.InvoicesRead)]
     public async Task<ActionResult<InvoiceBalanceDto>> GetBalance(
         Guid id,
         CancellationToken cancellationToken)
@@ -228,6 +242,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="dto">Mandatory reason plus the concurrency token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Policy = Permissions.Billing.InvoicesCancel)]
     public async Task<ActionResult<InvoiceDto>> Cancel(
         Guid id,
         [FromBody] CancelInvoiceDto dto,
@@ -247,6 +262,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="dto">Reason, amount and the concurrency token.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/credit")]
+    [Authorize(Policy = Permissions.Billing.InvoicesCredit)]
     public async Task<ActionResult<CreditNoteDto>> Credit(
         Guid id,
         [FromBody] CreditInvoiceDto dto,
@@ -268,6 +284,7 @@ public sealed class InvoicesController : ControllerBase
     /// <param name="id">Invoice identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("{id:guid}/journal-entries")]
+    [Authorize(Policy = Permissions.Billing.InvoicesRead)]
     public async Task<ActionResult<IReadOnlyList<ERP.Application.DTOs.Accounting.JournalEntrySummaryDto>>>
         GetJournalEntries(Guid id, CancellationToken cancellationToken)
     {

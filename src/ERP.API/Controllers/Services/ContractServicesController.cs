@@ -3,18 +3,26 @@ using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Services;
 using ERP.Application.Services.Interfaces.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using ERP.Application.Common.Security;
 
 namespace ERP.API.Controllers.Services;
 
+/// <summary>
+/// Manages the services contracted under a specific contract.
+/// </summary>
 [ApiController]
 [Route("api/v1/contracts/{contractId:guid}/services")]
+[Authorize]
 public sealed class ContractServicesController : ControllerBase
 {
     private readonly IServiceContractServices _services;
 
     public ContractServicesController(IServiceContractServices services) => _services = services;
 
+    /// <summary>Lists the services on a contract.</summary>
     [HttpGet]
+    [Authorize(Policy = Permissions.Contracts.ContractedServicesRead)]
     public async Task<ActionResult<IReadOnlyList<ContractedServiceDto>>> GetAll(
         Guid contractId,
         CancellationToken cancellationToken)
@@ -25,7 +33,9 @@ public sealed class ContractServicesController : ControllerBase
             : MapError(result);
     }
 
+    /// <summary>Adds a service to a contract.</summary>
     [HttpPost]
+    [Authorize(Policy = Permissions.Contracts.ContractedServicesManage)]
     public async Task<ActionResult<ContractedServiceDto>> Create(
         Guid contractId,
         [FromBody] CreateContractedServiceDto dto,
@@ -41,7 +51,9 @@ public sealed class ContractServicesController : ControllerBase
             result.Data);
     }
 
+    /// <summary>Gets a contracted service.</summary>
     [HttpGet("{contractedServiceId:guid}")]
+    [Authorize(Policy = Permissions.Contracts.ContractedServicesRead)]
     public async Task<ActionResult<ContractedServiceDto>> GetById(
         Guid contractId,
         Guid contractedServiceId,
@@ -54,7 +66,9 @@ public sealed class ContractServicesController : ControllerBase
             : MapError(result);
     }
 
+    /// <summary>Updates a contracted service.</summary>
     [HttpPut("{contractedServiceId:guid}")]
+    [Authorize(Policy = Permissions.Contracts.ContractedServicesManage)]
     public async Task<ActionResult<ContractedServiceDto>> Update(
         Guid contractId,
         Guid contractedServiceId,
@@ -68,7 +82,9 @@ public sealed class ContractServicesController : ControllerBase
             : MapError(result);
     }
 
+    /// <summary>Removes a contracted service from a contract.</summary>
     [HttpDelete("{contractedServiceId:guid}")]
+    [Authorize(Policy = Permissions.Contracts.ContractedServicesManage)]
     public async Task<IActionResult> Delete(
         Guid contractId,
         Guid contractedServiceId,
@@ -88,7 +104,9 @@ public sealed class ContractServicesController : ControllerBase
         };
     }
 
+    /// <summary>Cancels a contracted service.</summary>
     [HttpPost("{contractedServiceId:guid}/cancel")]
+    [Authorize(Policy = Permissions.Contracts.ContractedServicesManage)]
     public async Task<ActionResult<ContractedServiceDto>> Cancel(
         Guid contractId,
         Guid contractedServiceId,
