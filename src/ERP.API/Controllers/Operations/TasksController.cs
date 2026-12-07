@@ -1,5 +1,6 @@
 using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
+using ERP.Application.Common.Exceptions;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Operations.Tasks;
@@ -120,7 +121,14 @@ public sealed class TasksController : ControllerBase
     public async Task<ActionResult<IReadOnlyList<EmployeeWorkloadDto>>>
         GetWorkload(CancellationToken ct)
     {
-        return Ok(await _services.GetWorkloadAsync(ct));
+        try
+        {
+            return Ok(await _services.GetWorkloadAsync(ct));
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
     }
 
     private ActionResult<TaskDto> ToActionResult(

@@ -66,6 +66,18 @@ public class RoleService : IRoleService
         return GenericResult<RoleDto>.Success(MapRole(role, permissions));
     }
 
+    private static readonly string[] ProtectedAdminPermissions =
+    [
+        PermissionConstants.Identity.UsersRead,
+        PermissionConstants.Identity.UsersCreate,
+        PermissionConstants.Identity.UsersUpdate,
+        PermissionConstants.Identity.UsersDeactivate,
+        PermissionConstants.Identity.RolesRead,
+        PermissionConstants.Identity.RolesManage,
+        PermissionConstants.Identity.PermissionsRead,
+        PermissionConstants.Identity.PermissionsAssign
+    ];
+
     public async Task<GenericResult<RoleDto>> CreateAsync(
         CreateRoleRequestDto request,
         CancellationToken cancellationToken = default)
@@ -73,14 +85,19 @@ public class RoleService : IRoleService
         if (string.IsNullOrWhiteSpace(request.Name))
             return GenericResult<RoleDto>.Failure("Role name is required");
 
-        if (await _roleManager.RoleExistsAsync(request.Name))
+        var trimmedName = request.Name.Trim();
+        if (!RoleConstants.All.Contains(trimmedName, StringComparer.OrdinalIgnoreCase))
+            return GenericResult<RoleDto>.Failure(
+                "Creating roles beyond the 7 approved system roles is disabled pending specification approval");
+
+        if (await _roleManager.RoleExistsAsync(trimmedName))
             return GenericResult<RoleDto>.Failure("Role already exists");
 
         var role = new ApplicationRole
         {
             Id = Guid.NewGuid(),
-            Name = request.Name.Trim(),
-            NormalizedName = request.Name.Trim().ToUpperInvariant(),
+            Name = trimmedName,
+            NormalizedName = trimmedName.ToUpperInvariant(),
             Description = request.Description,
             IsSystemRole = false,
             CreatedAt = DateTime.UtcNow
@@ -148,6 +165,20 @@ public class RoleService : IRoleService
         var permissionCodes = request.PermissionCodes?
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList() ?? new List<string>();
+
+        if (string.Equals(role.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase))
+        {
+            var codeSet = permissionCodes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var missingEssential = ProtectedAdminPermissions
+                .Where(p => !codeSet.Contains(p))
+                .ToList();
+
+            if (missingEssential.Count > 0)
+            {
+                return GenericResult<RoleDto>.Failure(
+                    $"Cannot remove essential Identity administration permissions from the Admin role: {string.Join(", ", missingEssential)}");
+            }
+        }
 
         var permissions = await _context.Permissions
             .Where(p => permissionCodes.Contains(p.Code))

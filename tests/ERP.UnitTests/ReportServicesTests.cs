@@ -1,3 +1,4 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.DTOs.Accounting;
 using ERP.Application.DTOs.Reports;
@@ -596,7 +597,20 @@ public class ReportServicesTests
                 It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(snapshot ?? new OperationalSnapshot(0, 0, 0, 0, 0));
 
-        return new ReportServices(repository, dashboard.Object, new FixedTimeProvider(Now));
+        return new ReportServices(repository, dashboard.Object, new FixedTimeProvider(Now), new TestAdminUser());
+    }
+
+    private sealed class TestAdminUser : ICurrentUser
+    {
+        public Guid? UserId => Guid.Parse("11111111-1111-1111-1111-111111111111");
+        public Guid? EmployeeId => Guid.Parse("22222222-2222-2222-2222-222222222222");
+        public string? Email => "admin@finora.local";
+        public IReadOnlyList<string> Roles => [RoleConstants.Admin];
+        public IReadOnlyList<string> Permissions => PermissionConstants.All;
+        public bool IsAuthenticated => true;
+        public bool MustChangePassword => false;
+        public bool HasPermission(string permission) => true;
+        public bool IsInRole(string role) => string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase);
     }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider

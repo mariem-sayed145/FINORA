@@ -29,9 +29,12 @@ public sealed class TaskItemServices : ITaskItemServices
     public async Task<PaginatedList<TaskDto>> GetAllAsync(
         GetTasksQueryDto query, CancellationToken ct = default)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return new PaginatedList<TaskDto>([], 0, query.PageNumber, query.PageSize);
+
         var predicate = BuildPredicate(query);
 
-        if (_currentUser is { IsAuthenticated: true } && !IsOversightRole())
+        if (!IsOversightRole())
         {
             if (!_currentUser.EmployeeId.HasValue)
                 return new PaginatedList<TaskDto>([], 0, query.PageNumber, query.PageSize);
@@ -107,7 +110,10 @@ public sealed class TaskItemServices : ITaskItemServices
         if (!await _repository.AssignmentIsActiveAsync(dto.AssignmentId, ct))
             return Failure(TaskErrors.AssignmentNotActive);
 
-        if (_currentUser is { IsAuthenticated: true } && !IsOversightRole())
+        if (_currentUser is not { IsAuthenticated: true })
+            return Failure(TaskErrors.Forbidden);
+
+        if (!IsOversightRole())
         {
             var managerId = await _repository.GetAssignmentManagerIdAsync(dto.AssignmentId, ct);
             if (!_currentUser.EmployeeId.HasValue || !managerId.HasValue || managerId.Value != _currentUser.EmployeeId.Value)
@@ -302,8 +308,28 @@ public sealed class TaskItemServices : ITaskItemServices
     public async Task<IReadOnlyList<EmployeeWorkloadDto>> GetWorkloadAsync(
         CancellationToken ct = default)
     {
-        var employees = await _repository.GetWorkloadAsync(ct);
-        var tasks = await _repository.GetTasksForWorkloadAsync(ct);
+        if (_currentUser is not { IsAuthenticated: true })
+            throw new ForbiddenAccessException("Authentication is required to view workload.");
+
+        IReadOnlyList<ERP.Domain.Entities.Organization.Employee> employees;
+        IReadOnlyList<TaskItem> tasks;
+
+        if (IsOversightRole())
+        {
+            employees = await _repository.GetWorkloadAsync(ct);
+            tasks = await _repository.GetTasksForWorkloadAsync(ct);
+        }
+        else if (_currentUser.IsInRole(RoleConstants.Manager) && _currentUser.EmployeeId.HasValue)
+        {
+            var managerId = _currentUser.EmployeeId.Value;
+            employees = await _repository.GetWorkloadForManagerAsync(managerId, ct);
+            tasks = await _repository.GetTasksForWorkloadByManagerAsync(managerId, ct);
+        }
+        else
+        {
+            throw new ForbiddenAccessException("You do not have permission to view workload.");
+        }
+
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
         return employees.Select(employee =>
@@ -421,17 +447,19 @@ public sealed class TaskItemServices : ITaskItemServices
     }
 
     private bool IsOversightRole() =>
-        _currentUser is null ||
-        !_currentUser.IsAuthenticated ||
-        _currentUser.IsInRole(RoleConstants.Admin) ||
-        _currentUser.IsInRole(RoleConstants.Management);
+        _currentUser is { IsAuthenticated: true } &&
+        (_currentUser.IsInRole(RoleConstants.Admin) ||
+         _currentUser.IsInRole(RoleConstants.Management));
 
     private bool CanReadTask(TaskItem task)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
         if (IsOversightRole())
             return true;
 
-        if (!_currentUser!.EmployeeId.HasValue)
+        if (!_currentUser.EmployeeId.HasValue)
             return false;
 
         var empId = _currentUser.EmployeeId.Value;
@@ -441,10 +469,13 @@ public sealed class TaskItemServices : ITaskItemServices
 
     private async Task<bool> CanManageTaskAssignmentAsync(Guid assignmentId, CancellationToken ct)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
         if (IsOversightRole())
             return true;
 
-        if (!_currentUser!.IsInRole(RoleConstants.Manager) || !_currentUser.EmployeeId.HasValue)
+        if (!_currentUser.IsInRole(RoleConstants.Manager) || !_currentUser.EmployeeId.HasValue)
             return false;
 
         var managerId = await _repository.GetAssignmentManagerIdAsync(assignmentId, ct);
@@ -453,10 +484,13 @@ public sealed class TaskItemServices : ITaskItemServices
 
     private async Task<bool> CanUpdateTaskStatusAsync(TaskItem task, CancellationToken ct)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
         if (IsOversightRole())
             return true;
 
-        if (!_currentUser!.EmployeeId.HasValue)
+        if (!_currentUser.EmployeeId.HasValue)
             return false;
 
         var empId = _currentUser.EmployeeId.Value;

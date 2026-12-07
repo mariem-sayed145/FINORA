@@ -159,6 +159,9 @@ public class ReportsController : ControllerBase
         if (result.IsSuccess && result.Data is not null)
             return Ok(result.Data);
 
+        if (result.Error == ReportErrors.Forbidden)
+            return Forbid();
+
         return result.Error == ReportErrors.EmployeeNotFound ? NotFound(result) : BadRequest(result);
     }
 }

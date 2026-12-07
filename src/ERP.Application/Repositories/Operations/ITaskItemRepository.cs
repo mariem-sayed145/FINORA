@@ -22,5 +22,11 @@ public interface ITaskItemRepository : IGenericRepository<TaskItem>
     Task<IReadOnlyList<TaskItem>> GetTasksForWorkloadAsync(
         CancellationToken ct = default);
 
+    Task<IReadOnlyList<ERP.Domain.Entities.Organization.Employee>> GetWorkloadForManagerAsync(
+        Guid managerId, CancellationToken ct = default);
+
+    Task<IReadOnlyList<TaskItem>> GetTasksForWorkloadByManagerAsync(
+        Guid managerId, CancellationToken ct = default);
+
     Task AddHistoryAsync(TaskStatusHistory history, CancellationToken ct = default);
 }

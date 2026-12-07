@@ -38,6 +38,9 @@ public class DashboardsController : ControllerBase
         if (result.IsSuccess && result.Data is not null)
             return Ok(result.Data);
 
+        if (result.Error == DashboardErrors.Forbidden)
+            return Forbid();
+
         // Only period validation can fail here, and it is a client error.
         return BadRequest(result);
     }
@@ -56,6 +59,9 @@ public class DashboardsController : ControllerBase
 
         if (result.IsSuccess && result.Data is not null)
             return Ok(result.Data);
+
+        if (result.Error == DashboardErrors.Forbidden)
+            return Forbid();
 
         // Only period validation can fail here, and it is a client error.
         return BadRequest(result);

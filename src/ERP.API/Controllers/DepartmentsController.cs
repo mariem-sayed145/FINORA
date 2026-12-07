@@ -19,7 +19,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = "Organization.Departments.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetAll(
         [FromQuery] GetDepartmentsQueryDto query,
         CancellationToken cancellationToken)
@@ -29,7 +29,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpGet("hierarchy")]
-    [Authorize(Policy = "Organization.Departments.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetHierarchy(CancellationToken cancellationToken)
     {
         var result = await _departmentService.GetHierarchyAsync(cancellationToken);
@@ -37,7 +37,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "Organization.Departments.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _departmentService.GetByIdAsync(id, cancellationToken);
@@ -45,7 +45,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = "Organization.Departments.Create")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsCreate)]
     public async Task<IActionResult> Create(
         [FromBody] CreateDepartmentRequestDto request,
         CancellationToken cancellationToken)
@@ -58,7 +58,7 @@ public class DepartmentsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "Organization.Departments.Update")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsUpdate)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateDepartmentRequestDto request,

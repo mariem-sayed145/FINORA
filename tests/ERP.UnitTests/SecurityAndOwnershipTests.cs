@@ -1,18 +1,23 @@
 using System.Linq.Expressions;
 using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
+using ERP.Application.Common.Exceptions;
 using ERP.Application.Common.Models;
 using ERP.Application.DTOs.Dashboards;
 using ERP.Application.DTOs.Operations;
 using ERP.Application.DTOs.Operations.Tasks;
 using ERP.Application.DTOs.Operations.Timesheets;
+using ERP.Application.DTOs.Reports;
 using ERP.Application.Repositories.Dashboards;
 using ERP.Application.Repositories.Operations;
+using ERP.Application.Repositories.Reports;
 using ERP.Application.Services.Implementations.Dashboards;
 using ERP.Application.Services.Implementations.Operations;
+using ERP.Application.Services.Implementations.Reports;
 using ERP.Domain.Entities.Operations;
 using ERP.Domain.Entities.Organization;
 using ERP.Domain.Enums;
+using Moq;
 using TaskStatus = ERP.Domain.Enums.TaskStatus;
 
 namespace ERP.UnitTests;
@@ -151,6 +156,113 @@ public class SecurityAndOwnershipTests
         Assert.Equal(AssignmentErrors.Forbidden, holdRes.Error);
     }
 
+    [Fact]
+    public async Task TaskItemServices_GetWorkload_scopes_to_manager_team_and_denies_employee()
+    {
+        var managerEmpId = Guid.NewGuid();
+        var otherManagerEmpId = Guid.NewGuid();
+        var teamEmpId = Guid.NewGuid();
+        var otherTeamEmpId = Guid.NewGuid();
+
+        var repo = new FakeTaskRepo(new TaskItem { Id = Guid.NewGuid(), AssignmentId = Guid.NewGuid(), Title = "T1" }, managerEmpId)
+        {
+            AllEmployees =
+            [
+                new Employee { Id = teamEmpId, FirstName = "Team", LastName = "Member", IsActive = true },
+                new Employee { Id = otherTeamEmpId, FirstName = "Other", LastName = "Member", IsActive = true }
+            ],
+            ManagerEmployees = [new Employee { Id = teamEmpId, FirstName = "Team", LastName = "Member", IsActive = true }],
+            AllTasks =
+            [
+                new TaskItem { Id = Guid.NewGuid(), AssigneeId = teamEmpId, Status = TaskStatus.ToDo, Assignment = new Assignment { ManagerId = managerEmpId, Name = "A1" } },
+                new TaskItem { Id = Guid.NewGuid(), AssigneeId = otherTeamEmpId, Status = TaskStatus.ToDo, Assignment = new Assignment { ManagerId = otherManagerEmpId, Name = "A2" } }
+            ],
+            ManagerTasks =
+            [
+                new TaskItem { Id = Guid.NewGuid(), AssigneeId = teamEmpId, Status = TaskStatus.ToDo, Assignment = new Assignment { ManagerId = managerEmpId, Name = "A1" } }
+            ]
+        };
+
+        var mgrSvc = new TaskItemServices(repo, new FakeCurrentUser(Guid.NewGuid(), managerEmpId, RoleConstants.Manager));
+        var mgrWorkload = await mgrSvc.GetWorkloadAsync();
+        Assert.Single(mgrWorkload);
+        Assert.Equal(teamEmpId, mgrWorkload[0].EmployeeId);
+        Assert.True(repo.UsedManagerWorkloadQuery);
+
+        var empSvc = new TaskItemServices(repo, new FakeCurrentUser(Guid.NewGuid(), teamEmpId, RoleConstants.Employee));
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => empSvc.GetWorkloadAsync());
+
+        var adminSvc = new TaskItemServices(repo, new FakeCurrentUser(Guid.NewGuid(), null, RoleConstants.Admin));
+        var adminWorkload = await adminSvc.GetWorkloadAsync();
+        Assert.Equal(2, adminWorkload.Count);
+    }
+
+    [Fact]
+    public async Task Direct_application_service_calls_without_authenticated_user_fail_closed()
+    {
+        var dashRepo = new StubDashboardRepo();
+        var dashSvcNull = new DashboardServices(dashRepo, new FixedClock(DateTimeOffset.UtcNow), null);
+        Assert.Equal(DashboardErrors.Forbidden, (await dashSvcNull.GetManagementDashboardAsync(new())).Error);
+        Assert.Equal(DashboardErrors.Forbidden, (await dashSvcNull.GetFinanceDashboardAsync(new())).Error);
+        Assert.Equal(DashboardErrors.Forbidden, (await dashSvcNull.GetManagerDashboardAsync(new() { EmployeeId = Guid.NewGuid() })).Error);
+        Assert.Equal(DashboardErrors.Forbidden, (await dashSvcNull.GetEmployeeDashboardAsync(new() { EmployeeId = Guid.NewGuid() })).Error);
+
+        var empId = Guid.NewGuid();
+        var taskId = Guid.NewGuid();
+        var mgrId = Guid.NewGuid();
+        var assignmentId = Guid.NewGuid();
+
+        var tsRepo = new FakeTimesheetRepo(empId, taskId, mgrId, new Timesheet { Id = Guid.NewGuid(), EmployeeId = empId, TaskItemId = taskId, CreatedBy = Guid.NewGuid(), Status = TimesheetStatus.Draft });
+        var tsSvcNull = new TimeSheetServices(tsRepo, null);
+        Assert.Empty((await tsSvcNull.GetAllAsync(new GetTimesheetsQueryDto())).Items);
+        Assert.Equal(TimesheetErrors.Forbidden, (await tsSvcNull.CreateAsync(new CreateTimesheetDto { EmployeeId = empId, TaskItemId = taskId, WorkDate = new DateOnly(2026, 10, 5), Hours = 4m }, Guid.NewGuid())).Error);
+
+        var taskRepo = new FakeTaskRepo(new TaskItem { Id = taskId, AssignmentId = assignmentId, AssigneeId = empId, Title = "T" }, mgrId);
+        var taskSvcNull = new TaskItemServices(taskRepo, null);
+        Assert.Empty((await taskSvcNull.GetAllAsync(new GetTasksQueryDto())).Items);
+        Assert.Equal(TaskErrors.Forbidden, (await taskSvcNull.GetByIdAsync(taskId)).Error);
+        await Assert.ThrowsAsync<ForbiddenAccessException>(() => taskSvcNull.GetWorkloadAsync());
+
+        var assignRepo = new FakeAssignmentRepo(new Assignment { Id = assignmentId, ManagerId = mgrId, Name = "A" });
+        var assignSvcNull = new AssignmentServices(assignRepo, null);
+        Assert.Empty((await assignSvcNull.GetAllAsync(new GetAssignmentsQueryDto())).Items);
+        Assert.Equal(AssignmentErrors.Forbidden, (await assignSvcNull.GetByIdAsync(assignmentId)).Error);
+
+        var reportRepoMock = new Mock<IReportRepository>();
+        var reportSvcNull = new ReportServices(reportRepoMock.Object, dashRepo, new FixedClock(DateTimeOffset.UtcNow), null);
+        Assert.Equal(ReportErrors.Forbidden, (await reportSvcNull.GetOperationalKpisAsync(new GetOperationalKpisQueryDto())).Error);
+    }
+
+    [Fact]
+    public async Task ReportServices_OperationalKpis_enforces_manager_scope_without_controller_and_avoids_employee_oracle()
+    {
+        var callerMgrId = Guid.NewGuid();
+        var otherMgrId = Guid.NewGuid();
+        var nonTeamEmpId = Guid.NewGuid();
+
+        var dashRepo = new StubDashboardRepo();
+        var reportRepo = new Mock<IReportRepository>();
+        reportRepo.Setup(r => r.GetOperationalSnapshotAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<DateTime>(), callerMgrId, nonTeamEmpId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new OperationalSnapshot(0, 0, 0, 0, 0));
+        reportRepo.Setup(r => r.GetWorkloadAsync(callerMgrId, nonTeamEmpId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        var mgrSvc = new ReportServices(reportRepo.Object, dashRepo, new FixedClock(DateTimeOffset.UtcNow),
+            new FakeCurrentUser(Guid.NewGuid(), callerMgrId, RoleConstants.Manager));
+
+        var spoofedMgr = await mgrSvc.GetOperationalKpisAsync(new GetOperationalKpisQueryDto { ManagerId = otherMgrId });
+        Assert.Equal(ReportErrors.Forbidden, spoofedMgr.Error);
+
+        // Non-team employee filter does not trigger global EmployeeExistsAsync oracle -> scoped empty success
+        var nonTeamFilter = await mgrSvc.GetOperationalKpisAsync(new GetOperationalKpisQueryDto { EmployeeId = nonTeamEmpId });
+        Assert.True(nonTeamFilter.IsSuccess);
+        reportRepo.Verify(r => r.GetOperationalSnapshotAsync(It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<DateTime>(), callerMgrId, nonTeamEmpId, It.IsAny<CancellationToken>()), Times.Once);
+
+        var empSvc = new ReportServices(reportRepo.Object, dashRepo, new FixedClock(DateTimeOffset.UtcNow),
+            new FakeCurrentUser(Guid.NewGuid(), Guid.NewGuid(), RoleConstants.Employee));
+        Assert.Equal(ReportErrors.Forbidden, (await empSvc.GetOperationalKpisAsync(new GetOperationalKpisQueryDto())).Error);
+    }
+
     private sealed class FakeCurrentUser(Guid userId, Guid? employeeId, string role) : ICurrentUser
     {
         public Guid? UserId => userId;
@@ -243,6 +355,12 @@ public class SecurityAndOwnershipTests
 
     private sealed class FakeTaskRepo(TaskItem task, Guid managerId) : ITaskItemRepository
     {
+        public IReadOnlyList<Employee> AllEmployees { get; init; } = [];
+        public IReadOnlyList<Employee> ManagerEmployees { get; init; } = [];
+        public IReadOnlyList<TaskItem> AllTasks { get; init; } = [];
+        public IReadOnlyList<TaskItem> ManagerTasks { get; init; } = [];
+        public bool UsedManagerWorkloadQuery { get; private set; }
+
         public Task<TaskItem?> GetDetailsAsync(Guid id, CancellationToken ct = default) => Task.FromResult<TaskItem?>(id == task.Id ? task : null);
         public Task<TaskItem?> GetByIdForUpdateAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<TaskItem?>(id == task.Id ? task : null);
         public Task<TaskItem?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<TaskItem?>(id == task.Id ? task : null);
@@ -251,8 +369,18 @@ public class SecurityAndOwnershipTests
         public Task<Guid?> GetAssignmentManagerIdAsync(Guid assignmentId, CancellationToken ct = default) => Task.FromResult<Guid?>(managerId);
         public Task<bool> EmployeeIsActiveAsync(Guid id, CancellationToken ct = default) => Task.FromResult(true);
         public Task<IReadOnlyList<TaskStatusHistory>> GetStatusHistoryAsync(Guid taskId, CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TaskStatusHistory>>([]);
-        public Task<IReadOnlyList<Employee>> GetWorkloadAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<Employee>>([]);
-        public Task<IReadOnlyList<TaskItem>> GetTasksForWorkloadAsync(CancellationToken ct = default) => Task.FromResult<IReadOnlyList<TaskItem>>([]);
+        public Task<IReadOnlyList<Employee>> GetWorkloadAsync(CancellationToken ct = default) => Task.FromResult(AllEmployees);
+        public Task<IReadOnlyList<TaskItem>> GetTasksForWorkloadAsync(CancellationToken ct = default) => Task.FromResult(AllTasks);
+        public Task<IReadOnlyList<Employee>> GetWorkloadForManagerAsync(Guid mgrId, CancellationToken ct = default)
+        {
+            UsedManagerWorkloadQuery = true;
+            return Task.FromResult(ManagerEmployees);
+        }
+        public Task<IReadOnlyList<TaskItem>> GetTasksForWorkloadByManagerAsync(Guid mgrId, CancellationToken ct = default)
+        {
+            UsedManagerWorkloadQuery = true;
+            return Task.FromResult(ManagerTasks);
+        }
         public Task AddHistoryAsync(TaskStatusHistory history, CancellationToken ct = default) => Task.CompletedTask;
         public Task AddAsync(TaskItem entity, CancellationToken cancellationToken = default) => Task.CompletedTask;
         public Task<TaskItem?> FindAsync(Expression<Func<TaskItem, bool>> predicate, CancellationToken cancellationToken = default) => Task.FromResult<TaskItem?>(null);

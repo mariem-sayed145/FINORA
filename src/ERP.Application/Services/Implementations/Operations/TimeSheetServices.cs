@@ -29,9 +29,11 @@ public sealed class TimeSheetServices : ITimeSheetServices
         GetTimesheetsQueryDto query,
         CancellationToken ct = default)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return new PaginatedList<TimesheetDto>([], 0, query.PageNumber, query.PageSize);
+
         var predicate = BuildPredicate(query);
 
-        if (_currentUser is { IsAuthenticated: true })
         {
             var isOversight =
                 _currentUser.IsInRole(RoleConstants.Admin) ||
@@ -91,12 +93,14 @@ public sealed class TimeSheetServices : ITimeSheetServices
         Guid id,
         CancellationToken ct = default)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return Failure(TimesheetErrors.Forbidden);
+
         var timesheet = await _repository.GetDetailsAsync(id, ct);
 
         if (timesheet == null)
             return Failure(TimesheetErrors.NotFound);
 
-        if (_currentUser is { IsAuthenticated: true })
         {
             var isOversight =
                 _currentUser.IsInRole(RoleConstants.Admin) ||
@@ -130,8 +134,10 @@ public sealed class TimeSheetServices : ITimeSheetServices
             return Failure(TimesheetErrors.InvalidDateRange);
 
         // Derive the target EmployeeId from the authenticated user unless Admin creates on behalf of an employee.
+        if (_currentUser is not { IsAuthenticated: true })
+            return Failure(TimesheetErrors.Forbidden);
+
         var targetEmployeeId = dto.EmployeeId;
-        if (_currentUser is { IsAuthenticated: true })
         {
             var isAdmin = _currentUser.IsInRole(RoleConstants.Admin);
             if (!isAdmin)
@@ -285,7 +291,9 @@ public sealed class TimeSheetServices : ITimeSheetServices
         }
         else if (newStatus is TimesheetStatus.Approved or TimesheetStatus.Rejected)
         {
-            if (_currentUser is { IsAuthenticated: true })
+            if (_currentUser is not { IsAuthenticated: true })
+                return Failure(TimesheetErrors.Forbidden);
+
             {
                 var callerEmployeeId = _currentUser.EmployeeId;
 
@@ -331,7 +339,7 @@ public sealed class TimeSheetServices : ITimeSheetServices
     private bool CanModifyOwnTimesheet(Timesheet timesheet, Guid userId)
     {
         if (_currentUser is not { IsAuthenticated: true })
-            return true;
+            return false;
 
         if (_currentUser.IsInRole(RoleConstants.Admin))
             return true;

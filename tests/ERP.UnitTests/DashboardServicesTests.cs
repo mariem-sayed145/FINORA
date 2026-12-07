@@ -1,3 +1,4 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.DTOs.Dashboards;
 using ERP.Application.Repositories.Dashboards;
@@ -222,7 +223,20 @@ public class DashboardServicesTests
     }
 
     private static DashboardServices CreateService(FakeRepository repository)
-        => new(repository, new FixedTimeProvider(Now));
+        => new(repository, new FixedTimeProvider(Now), new TestAdminUser());
+
+    private sealed class TestAdminUser : ICurrentUser
+    {
+        public Guid? UserId => Guid.Parse("11111111-1111-1111-1111-111111111111");
+        public Guid? EmployeeId => null;
+        public string? Email => "admin@finora.local";
+        public IReadOnlyList<string> Roles => [RoleConstants.Admin];
+        public IReadOnlyList<string> Permissions => PermissionConstants.All;
+        public bool IsAuthenticated => true;
+        public bool MustChangePassword => false;
+        public bool HasPermission(string permission) => true;
+        public bool IsInRole(string role) => string.Equals(role, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase);
+    }
 
     private sealed class FixedTimeProvider(DateTimeOffset now) : TimeProvider
     {

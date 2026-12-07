@@ -11,4 +11,5 @@ public static class ReportErrors
     public const string InvalidSort = "REPORT_INVALID_SORT";
     public const string InvalidPaging = "REPORT_INVALID_PAGING";
     public const string EmployeeNotFound = "REPORT_EMPLOYEE_NOT_FOUND";
+    public const string Forbidden = "REPORT_FORBIDDEN";
 }

@@ -31,8 +31,11 @@ public sealed class AssignmentServices : IAssignmentServices
         GetAssignmentsQueryDto query,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return new PaginatedList<AssignmentDto>([], 0, query.PageNumber, query.PageSize);
+
         var scopedQuery = query;
-        if (_currentUser is { IsAuthenticated: true } && !IsOversightRole())
+        if (!IsOversightRole())
         {
             if (!_currentUser.IsInRole(RoleConstants.Manager) || !_currentUser.EmployeeId.HasValue)
                 return new PaginatedList<AssignmentDto>([], 0, query.PageNumber, query.PageSize);
@@ -78,6 +81,9 @@ public sealed class AssignmentServices : IAssignmentServices
         CreateAssignmentDto dto,
         CancellationToken cancellationToken = default)
     {
+        if (!IsOversightRole())
+            return Failure(AssignmentErrors.Forbidden);
+
         if (string.IsNullOrWhiteSpace(dto.Name))
             return Failure(AssignmentErrors.NameRequired);
 
@@ -167,6 +173,9 @@ public sealed class AssignmentServices : IAssignmentServices
         AssignManagerDto dto,
         CancellationToken cancellationToken = default)
     {
+        if (!IsOversightRole())
+            return Failure(AssignmentErrors.Forbidden);
+
         var assignment = await _repository.GetByIdForUpdateAsync(
             id, cancellationToken);
 
@@ -571,17 +580,19 @@ public sealed class AssignmentServices : IAssignmentServices
     }
 
     private bool IsOversightRole() =>
-        _currentUser is null ||
-        !_currentUser.IsAuthenticated ||
-        _currentUser.IsInRole(RoleConstants.Admin) ||
-        _currentUser.IsInRole(RoleConstants.Management);
+        _currentUser is { IsAuthenticated: true } &&
+        (_currentUser.IsInRole(RoleConstants.Admin) ||
+         _currentUser.IsInRole(RoleConstants.Management));
 
     private bool CanAccessAssignment(Assignment assignment)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
         if (IsOversightRole())
             return true;
 
-        return _currentUser!.IsInRole(RoleConstants.Manager) &&
+        return _currentUser.IsInRole(RoleConstants.Manager) &&
                _currentUser.EmployeeId.HasValue &&
                assignment.ManagerId == _currentUser.EmployeeId.Value;
     }

@@ -1,4 +1,5 @@
-﻿using ERP.Application.DTOs.Identity;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.DTOs.Identity;
 using ERP.Application.Services.Interfaces.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -18,7 +19,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = "Identity.Users.Read")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersRead)]
     public async Task<IActionResult> GetAll(
         [FromQuery] GetUsersQueryDto query,
         CancellationToken cancellationToken)
@@ -28,7 +29,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "Identity.Users.Read")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersRead)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _userService.GetByIdAsync(id, cancellationToken);
@@ -36,7 +37,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost]
-    [Authorize(Policy = "Identity.Users.Create")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersCreate)]
     public async Task<IActionResult> Create(
         [FromBody] CreateUserRequestDto request,
         CancellationToken cancellationToken)
@@ -49,7 +50,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "Identity.Users.Update")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersUpdate)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateUserRequestDto request,
@@ -69,7 +70,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost("{id:guid}/deactivate")]
-    [Authorize(Policy = "Identity.Users.Deactivate")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersDeactivate)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
         var result = await _userService.DeactivateAsync(id, cancellationToken);
@@ -77,7 +78,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPost("{id:guid}/activate")]
-    [Authorize(Policy = "Identity.Users.Update")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersUpdate)]
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
     {
         var result = await _userService.ActivateAsync(id, cancellationToken);
@@ -85,7 +86,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpPut("{id:guid}/roles")]
-    [Authorize(Policy = "Identity.Users.Update")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersUpdate)]
     public async Task<IActionResult> AssignRoles(
         Guid id,
         [FromBody] AssignRolesRequestDto request,
@@ -96,7 +97,7 @@ public class UsersController : ControllerBase
     }
 
     [HttpGet("{id:guid}/roles")]
-    [Authorize(Policy = "Identity.Users.Read")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersRead)]
     public async Task<IActionResult> GetRoles(Guid id, CancellationToken cancellationToken)
     {
         var result = await _userService.GetUserRolesAsync(id, cancellationToken);

@@ -76,6 +76,7 @@ public static class PermissionConstants
         public const string AssignmentsCreate = "Operations.Assignments.Create";
         public const string AssignmentsAssignManager = "Operations.Assignments.AssignManager";
         public const string AssignmentsManageLifecycle = "Operations.Assignments.ManageLifecycle";
+        public const string AssignmentsComplete = "Operations.Assignments.Complete";
 
         public const string TasksRead = "Operations.Tasks.Read";
         public const string TasksCreate = "Operations.Tasks.Create";
@@ -234,11 +235,12 @@ public static class PermissionConstants
         Services.ContractServicesRead,
         Services.ContractServicesManage,
 
-        // Operations (15)
+        // Operations (16)
         Operations.AssignmentsRead,
         Operations.AssignmentsCreate,
         Operations.AssignmentsAssignManager,
         Operations.AssignmentsManageLifecycle,
+        Operations.AssignmentsComplete,
         Operations.TasksRead,
         Operations.TasksCreate,
         Operations.TasksUpdate,

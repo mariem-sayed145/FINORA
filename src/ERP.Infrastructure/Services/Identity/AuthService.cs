@@ -61,6 +61,8 @@ public class AuthService : IAuthService
         {
             await TryWriteAuditAsync(user.Id, "LoginFailed", user.Id.ToString(),
                 null, new { reason = "InactiveOrLocked" }, cancellationToken);
+            if (_auditLogRepository is not null)
+                await _auditLogRepository.SaveChangesAsync(cancellationToken);
             return GenericResult<LoginResponseDto>.Failure(GenericLoginFailureMessage);
         }
 
@@ -72,6 +74,14 @@ public class AuthService : IAuthService
             var lockedNow = await _userManager.IsLockedOutAsync(user);
             await TryWriteAuditAsync(user.Id, lockedNow ? "AccountLockedOut" : "LoginFailed",
                 user.Id.ToString(), null, new { lockedNow }, cancellationToken);
+
+            if (lockedNow)
+            {
+                await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, cancellationToken);
+                _securityCache?.InvalidateUser(user.Id);
+            }
+
+            await _refreshTokenRepository.SaveChangesAsync(cancellationToken);
             return GenericResult<LoginResponseDto>.Failure(GenericLoginFailureMessage);
         }
 
@@ -287,6 +297,9 @@ public class AuthService : IAuthService
         if (!string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase)
             || await _userManager.IsLockedOutAsync(user))
             return Result.Failure("Account is not active");
+
+        if (string.Equals(request.CurrentPassword, request.NewPassword, StringComparison.Ordinal))
+            return Result.Failure("New password must be different from the current password");
 
         var result = await _userManager.ChangePasswordAsync(
             user,

@@ -1,46 +1,60 @@
 using ERP.Application.Abstractions.Identity;
 using ERP.Infrastructure.Persistence.Context;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 namespace ERP.Infrastructure.Identity;
 
 /// <summary>
-/// Server-side cached lookup of user active status, single-role invariant,
-/// first-login password state, and live role permissions, using an epoch counter
-/// and per-user keys for immediate O(1) invalidation on role/permission changes.
+/// Authoritative per-request server-side resolver for user active status, lockout,
+/// single-role invariant, first-login password state, EmployeeId, and live permissions.
+/// Resolved at most once per HTTP request (cached within the current request scope)
+/// so permission, role, status, and EmployeeId updates take effect immediately on
+/// the very next request across all API instances without cross-request staleness.
 /// </summary>
 public sealed class UserSecurityCache : IUserSecurityCache
 {
-    private static readonly TimeSpan CacheTtl = TimeSpan.FromSeconds(60);
+    internal const string HttpContextSecurityStateKey = "__FINORA_USER_SECURITY_STATE";
 
-    private readonly IMemoryCache _cache;
     private readonly FinoraDbContext _context;
-    private long _globalEpoch;
+    private readonly IHttpContextAccessor? _httpContextAccessor;
+    private readonly Dictionary<Guid, UserSecurityState?> _scopedCache = [];
 
-    public UserSecurityCache(IMemoryCache cache, FinoraDbContext context)
+    public UserSecurityCache(
+        FinoraDbContext context,
+        IHttpContextAccessor? httpContextAccessor = null)
     {
-        _cache = cache;
         _context = context;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task<UserSecurityState?> GetAsync(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        var epoch = Volatile.Read(ref _globalEpoch);
-        var key = BuildKey(userId, epoch);
+        if (_scopedCache.TryGetValue(userId, out var scopedState))
+            return scopedState;
 
-        if (_cache.TryGetValue(key, out UserSecurityState? cached) && cached is not null)
-            return cached;
+        var httpContext = _httpContextAccessor?.HttpContext;
+        if (httpContext is not null &&
+            httpContext.Items.TryGetValue(HttpContextSecurityStateKey, out var itemObj) &&
+            itemObj is UserSecurityState itemState &&
+            itemState.UserId == userId)
+        {
+            _scopedCache[userId] = itemState;
+            return itemState;
+        }
 
         var user = await _context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(u => u.Id == userId, cancellationToken);
 
         if (user is null)
+        {
+            _scopedCache[userId] = null;
             return null;
+        }
 
         var roles = await (
             from ur in _context.Set<IdentityUserRole<Guid>>().AsNoTracking()
@@ -76,20 +90,29 @@ public sealed class UserSecurityCache : IUserSecurityCache
             roleNames.AsReadOnly(),
             permissions);
 
-        _cache.Set(key, state, CacheTtl);
+        _scopedCache[userId] = state;
+        if (httpContext is not null)
+            httpContext.Items[HttpContextSecurityStateKey] = state;
+
         return state;
     }
 
     public void InvalidateUser(Guid userId)
     {
-        var epoch = Volatile.Read(ref _globalEpoch);
-        _cache.Remove(BuildKey(userId, epoch));
+        _scopedCache.Remove(userId);
+        var httpContext = _httpContextAccessor?.HttpContext;
+        if (httpContext is not null &&
+            httpContext.Items.TryGetValue(HttpContextSecurityStateKey, out var itemObj) &&
+            itemObj is UserSecurityState itemState &&
+            itemState.UserId == userId)
+        {
+            httpContext.Items.Remove(HttpContextSecurityStateKey);
+        }
     }
 
     public void InvalidateAll()
     {
-        Interlocked.Increment(ref _globalEpoch);
+        _scopedCache.Clear();
+        _httpContextAccessor?.HttpContext?.Items.Remove(HttpContextSecurityStateKey);
     }
-
-    private static string BuildKey(Guid userId, long epoch) => $"auth_sec:{epoch}:{userId:N}";
 }

@@ -135,7 +135,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E090
     [HttpPost("{id:guid}/complete")]
-    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsComplete)]
     public async Task<ActionResult<AssignmentDto>> Complete(
         Guid id,
         [FromBody] VersionRequestDto dto,

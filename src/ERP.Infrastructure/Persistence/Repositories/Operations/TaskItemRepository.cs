@@ -80,6 +80,29 @@ public class TaskItemRepository : GenericRepository<TaskItem>, ITaskItemReposito
             .ToListAsync(ct);
     }
 
+    public async Task<IReadOnlyList<Employee>> GetWorkloadForManagerAsync(
+        Guid managerId, CancellationToken ct = default)
+    {
+        var assigneeIds = _context.TaskItems
+            .AsNoTracking()
+            .Where(t => t.AssigneeId != null && t.Assignment.ManagerId == managerId)
+            .Select(t => t.AssigneeId!.Value);
+
+        return await _context.Employees
+            .AsNoTracking()
+            .Where(e => e.IsActive && !e.IsDeleted && assigneeIds.Contains(e.Id))
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<TaskItem>> GetTasksForWorkloadByManagerAsync(
+        Guid managerId, CancellationToken ct = default)
+    {
+        return await _context.TaskItems
+            .AsNoTracking()
+            .Where(t => t.Assignment.ManagerId == managerId)
+            .ToListAsync(ct);
+    }
+
     public async Task AddHistoryAsync(
         TaskStatusHistory history, CancellationToken ct = default)
     {

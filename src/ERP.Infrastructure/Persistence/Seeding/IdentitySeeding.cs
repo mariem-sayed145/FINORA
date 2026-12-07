@@ -199,13 +199,32 @@ public class IdentitySeeding : IEntitySeeding
         {
             [RoleConstants.Management] =
             [
+                // Services Catalog (Spec E061-E066: Management)
+                PermissionConstants.Services.CatalogRead,
+                PermissionConstants.Services.CatalogCreate,
+                PermissionConstants.Services.CatalogUpdate,
+                PermissionConstants.Services.CatalogActivate,
+                // Contracts lifecycle (Spec E071-E075: Sales, Management)
+                PermissionConstants.Services.ContractsActivate,
+                PermissionConstants.Services.ContractsSuspend,
+                PermissionConstants.Services.ContractsComplete,
+                PermissionConstants.Services.ContractsTerminate,
+                // Operations Assignments creation, manager assignment & lifecycle hold/resume/cancel (Spec E084, E086, E087-E089)
+                PermissionConstants.Operations.AssignmentsCreate,
+                PermissionConstants.Operations.AssignmentsAssignManager,
+                PermissionConstants.Operations.AssignmentsManageLifecycle,
+                // Documents read oversight incl. financial receipts (Spec E102/103/105 & SRS-DOC-003)
+                PermissionConstants.Documents.Read,
+                // Accounting, Billing, Expense Categories (Spec E135, E146, E148, E152, E165-E168)
                 PermissionConstants.Accounting.AccountsRead,
                 PermissionConstants.Accounting.JournalEntriesRead,
                 PermissionConstants.Accounting.LedgerRead,
                 PermissionConstants.Accounting.BalancesRead,
+                PermissionConstants.Accounting.TrialBalanceRead,
                 PermissionConstants.Billing.InvoicesRead,
                 PermissionConstants.Billing.PaymentsRead,
-                PermissionConstants.Expenses.Read,
+                PermissionConstants.Expenses.CategoriesRead,
+                // Reports & Management Dashboard (Spec E170-E173, E175, E177, E178, E180)
                 PermissionConstants.Reports.RevenueRead,
                 PermissionConstants.Reports.ExpensesRead,
                 PermissionConstants.Reports.ProfitAndLossRead,
@@ -219,6 +238,13 @@ public class IdentitySeeding : IEntitySeeding
             ],
             [RoleConstants.Finance] =
             [
+                // CRM Clients view (Spec E051, E053: Sales, Finance (view))
+                PermissionConstants.Crm.ClientsRead,
+                // Documents on financial/contract/expense parents (Spec E101, E102, E103, E105, E107, E108)
+                PermissionConstants.Documents.Read,
+                PermissionConstants.Documents.Upload,
+                PermissionConstants.Documents.Associate,
+                // Accounting, Billing, Expenses (Spec E116-E169)
                 PermissionConstants.Accounting.AccountsRead,
                 PermissionConstants.Accounting.AccountsManage,
                 PermissionConstants.Accounting.JournalEntriesRead,
@@ -284,15 +310,21 @@ public class IdentitySeeding : IEntitySeeding
                 PermissionConstants.Crm.ClientsRead,
                 PermissionConstants.Crm.ClientsCreate,
                 PermissionConstants.Crm.ClientsUpdate,
+                PermissionConstants.Crm.ClientsActivate,
                 PermissionConstants.Crm.ActivitiesRead,
                 PermissionConstants.Crm.ActivitiesCreate,
-                PermissionConstants.Services.CatalogRead,
+                // Contracts & Contracted Services (Spec E067-E082; Services.Catalog.Read omitted as TBD)
                 PermissionConstants.Services.ContractsRead,
                 PermissionConstants.Services.ContractsCreate,
                 PermissionConstants.Services.ContractsUpdate,
                 PermissionConstants.Services.ContractsActivate,
+                PermissionConstants.Services.ContractsSuspend,
+                PermissionConstants.Services.ContractsComplete,
+                PermissionConstants.Services.ContractsTerminate,
                 PermissionConstants.Services.ContractServicesRead,
                 PermissionConstants.Services.ContractServicesManage,
+                // Documents read on accessible CRM/Contract parents (Spec E102/103/105)
+                PermissionConstants.Documents.Read,
                 PermissionConstants.Jobs.Read,
                 PermissionConstants.Jobs.Cancel
             ],
@@ -300,16 +332,15 @@ public class IdentitySeeding : IEntitySeeding
             [
                 PermissionConstants.Operations.AssignmentsRead,
                 PermissionConstants.Operations.AssignmentsManageLifecycle,
+                PermissionConstants.Operations.AssignmentsComplete,
                 PermissionConstants.Operations.TasksRead,
                 PermissionConstants.Operations.TasksCreate,
                 PermissionConstants.Operations.TasksUpdate,
                 PermissionConstants.Operations.TasksAssign,
                 PermissionConstants.Operations.TasksUpdateStatus,
                 PermissionConstants.Operations.WorkloadRead,
+                // Timesheets team review/read only (Create/Update/Submit omitted: Employee-only per Spec E109/112/113)
                 PermissionConstants.Operations.TimesheetsRead,
-                PermissionConstants.Operations.TimesheetsCreate,
-                PermissionConstants.Operations.TimesheetsUpdate,
-                PermissionConstants.Operations.TimesheetsSubmit,
                 PermissionConstants.Operations.TimesheetsReview,
                 PermissionConstants.Documents.Read,
                 PermissionConstants.Documents.Upload,
@@ -440,17 +471,21 @@ public class IdentitySeeding : IEntitySeeding
         if (logger is null)
             return;
 
-        var multiRoleUsers = await context.Set<IdentityUserRole<Guid>>()
-            .GroupBy(ur => ur.UserId)
-            .Where(g => g.Count() > 1)
-            .Select(g => new { UserId = g.Key, RoleCount = g.Count() })
+        var roleViolations = await context.Users
+            .Where(u => !u.IsDeleted)
+            .Select(u => new
+            {
+                u.Id,
+                RoleCount = context.Set<IdentityUserRole<Guid>>().Count(ur => ur.UserId == u.Id)
+            })
+            .Where(x => x.RoleCount != 1)
             .ToListAsync(cancellationToken);
 
-        foreach (var entry in multiRoleUsers)
+        foreach (var entry in roleViolations)
         {
             logger.LogWarning(
-                "Single-role invariant violation detected for User {UserId} ({RoleCount} roles assigned). Authorization will deny access until remediated to a single role.",
-                entry.UserId,
+                "Single-role invariant violation detected for User {UserId} ({RoleCount} roles assigned; expected exactly 1). Authorization will deny access until remediated.",
+                entry.Id,
                 entry.RoleCount);
         }
     }

@@ -1,4 +1,5 @@
-﻿using ERP.Application.Services.Interfaces.Identity;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.Services.Interfaces.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -17,7 +18,7 @@ public class PermissionsController : ControllerBase
     }
 
     [HttpGet]
-    [Authorize(Policy = "Identity.Permissions.Read")]
+    [Authorize(Policy = PermissionConstants.Identity.PermissionsRead)]
     public async Task<IActionResult> GetAll(
         [FromQuery] string? module,
         CancellationToken cancellationToken)
@@ -27,7 +28,7 @@ public class PermissionsController : ControllerBase
     }
 
     [HttpGet("by-role/{roleId:guid}")]
-    [Authorize(Policy = "Identity.Permissions.Read")]
+    [Authorize(Policy = PermissionConstants.Identity.PermissionsRead)]
     public async Task<IActionResult> GetByRole(
         Guid roleId,
         CancellationToken cancellationToken)

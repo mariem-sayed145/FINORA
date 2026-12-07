@@ -45,11 +45,14 @@ public sealed class DocumentService : IDocumentService
     {
         ValidateFile(fileName, category);
 
-        if (!await ParentExistsAsync(entityType, entityId))
-            throw new KeyNotFoundException("Parent entity not found.");
+        if (!IsSupportedParentType(entityType))
+            throw new ArgumentException("Unsupported entity type.");
 
         if (!await CanAccessParentAsync(entityType, entityId, ct))
             throw new ForbiddenAccessException("You do not have access to upload documents for this resource.");
+
+        if (!await ParentExistsAsync(entityType, entityId))
+            throw new KeyNotFoundException("Parent entity not found.");
 
         var storageKey = await _storage.SaveAsync(file, fileName, ct);
 
@@ -285,11 +288,14 @@ public sealed class DocumentService : IDocumentService
         if (!await CanModifyDocumentAsync(document, ct))
             throw new ForbiddenAccessException("You do not have permission to associate this document.");
 
-        if (!await ParentExistsAsync(dto.EntityType, dto.EntityId))
-            throw new KeyNotFoundException("Parent entity not found.");
+        if (!IsSupportedParentType(dto.EntityType))
+            throw new ArgumentException("Unsupported entity type.");
 
         if (!await CanAccessParentAsync(dto.EntityType, dto.EntityId, ct))
             throw new ForbiddenAccessException("You do not have access to the target parent entity.");
+
+        if (!await ParentExistsAsync(dto.EntityType, dto.EntityId))
+            throw new KeyNotFoundException("Parent entity not found.");
 
         var exists = await _context.DocumentLinks.AnyAsync(x =>
             x.DocumentId == documentId &&
@@ -343,17 +349,19 @@ public sealed class DocumentService : IDocumentService
     }
 
     private bool IsPrivilegedOversight() =>
-        _currentUser is null ||
-        !_currentUser.IsAuthenticated ||
-        _currentUser.IsInRole(RoleConstants.Admin) ||
-        _currentUser.IsInRole(RoleConstants.Management);
+        _currentUser is { IsAuthenticated: true } &&
+        (_currentUser.IsInRole(RoleConstants.Admin) ||
+         _currentUser.IsInRole(RoleConstants.Management));
 
     private async Task<bool> CanReadDocumentAsync(Document document, CancellationToken ct)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
         if (IsPrivilegedOversight())
             return true;
 
-        if (_currentUser?.UserId is { } userId && document.CreatedBy == userId)
+        if (_currentUser.UserId is { } userId && document.CreatedBy == userId)
             return true;
 
         foreach (var link in document.Links)
@@ -367,13 +375,16 @@ public sealed class DocumentService : IDocumentService
 
     private async Task<bool> CanModifyDocumentAsync(Document document, CancellationToken ct)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
         if (IsPrivilegedOversight())
             return true;
 
-        if (_currentUser?.UserId is { } userId && document.CreatedBy == userId)
+        if (_currentUser.UserId is { } userId && document.CreatedBy == userId)
             return true;
 
-        if (_currentUser?.IsInRole(RoleConstants.Manager) == true && _currentUser.EmployeeId.HasValue)
+        if (_currentUser.IsInRole(RoleConstants.Manager) && _currentUser.EmployeeId.HasValue)
         {
             foreach (var link in document.Links.Where(l =>
                 l.EntityType.Equals("TaskItem", StringComparison.OrdinalIgnoreCase) ||
@@ -392,10 +403,13 @@ public sealed class DocumentService : IDocumentService
         Guid entityId,
         CancellationToken ct)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
         if (IsPrivilegedOversight())
             return true;
 
-        var employeeId = _currentUser!.EmployeeId;
+        var employeeId = _currentUser.EmployeeId;
 
         if (entityType.Equals("TaskItem", StringComparison.OrdinalIgnoreCase))
         {
@@ -465,24 +479,63 @@ public sealed class DocumentService : IDocumentService
         return false;
     }
 
+    private static readonly HashSet<string> SupportedParentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "TaskItem", "Assignment", "Lead", "Opportunity", "Client",
+        "Contract", "ContractService", "Invoice", "Payment",
+        "JournalEntry", "Expense", "Employee", "Department"
+    };
+
+    private static bool IsSupportedParentType(string entityType) =>
+        !string.IsNullOrWhiteSpace(entityType) && SupportedParentTypes.Contains(entityType);
+
     private async Task<bool> ParentExistsAsync(
         string entityType,
         Guid entityId)
     {
-        var entity = _context.Model.GetEntityTypes()
-            .FirstOrDefault(x =>
-                x.ClrType.Name.Equals(
-                    entityType,
-                    StringComparison.OrdinalIgnoreCase));
-
-        if (entity == null)
+        if (!IsSupportedParentType(entityType))
             throw new ArgumentException("Unsupported entity type.");
 
-        var result = await _context.FindAsync(
-            entity.ClrType,
-            new object[] { entityId });
+        if (entityType.Equals("TaskItem", StringComparison.OrdinalIgnoreCase))
+            return await _context.TaskItems.AnyAsync(x => x.Id == entityId);
 
-        return result != null;
+        if (entityType.Equals("Assignment", StringComparison.OrdinalIgnoreCase))
+            return await _context.Assignments.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Lead", StringComparison.OrdinalIgnoreCase))
+            return await _context.Leads.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Opportunity", StringComparison.OrdinalIgnoreCase))
+            return await _context.Opportunities.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Client", StringComparison.OrdinalIgnoreCase))
+            return await _context.Clients.AnyAsync(x => x.Id == entityId && !x.IsDeleted);
+
+        if (entityType.Equals("Contract", StringComparison.OrdinalIgnoreCase))
+            return await _context.Contracts.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("ContractService", StringComparison.OrdinalIgnoreCase))
+            return await _context.ContractServices.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Invoice", StringComparison.OrdinalIgnoreCase))
+            return await _context.Invoices.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Payment", StringComparison.OrdinalIgnoreCase))
+            return await _context.Payments.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("JournalEntry", StringComparison.OrdinalIgnoreCase))
+            return await _context.JournalEntries.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Expense", StringComparison.OrdinalIgnoreCase))
+            return await _context.Expenses.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Employee", StringComparison.OrdinalIgnoreCase))
+            return await _context.Employees.AnyAsync(x => x.Id == entityId && !x.IsDeleted);
+
+        if (entityType.Equals("Department", StringComparison.OrdinalIgnoreCase))
+            return await _context.Departments.AnyAsync(x => x.Id == entityId);
+
+        throw new ArgumentException("Unsupported entity type.");
     }
 
     private static void ValidateFile(

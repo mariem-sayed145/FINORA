@@ -35,6 +35,13 @@ public class DashboardServices : IDashboardServices
         GetManagementDashboardQueryDto query,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUser is null ||
+            !_currentUser.IsAuthenticated ||
+            !(_currentUser.IsInRole(RoleConstants.Admin) || _currentUser.IsInRole(RoleConstants.Management)))
+        {
+            return GenericResult<ManagementDashboardDto>.Failure(DashboardErrors.Forbidden);
+        }
+
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var today = DateOnly.FromDateTime(nowUtc);
 
@@ -155,9 +162,7 @@ public class DashboardServices : IDashboardServices
 
         var openTasks = await _repository.GetEmployeeOpenTasksAsync(employeeId, MyTasksSize, cancellationToken);
         var statusCounts = await _repository.GetEmployeeTaskStatusCountsAsync(employeeId, cancellationToken);
-        var notificationUserId = _currentUser?.IsAuthenticated == true && _currentUser.UserId.HasValue
-            ? _currentUser.UserId.Value
-            : employeeId;
+        var notificationUserId = _currentUser!.UserId ?? employeeId;
         var notifications = await _repository.GetRecentNotificationsAsync(notificationUserId, ListSize, cancellationToken);
 
         var dashboard = new EmployeeDashboardDto
@@ -202,7 +207,7 @@ public class DashboardServices : IDashboardServices
     private (Guid? EmployeeId, string? Error) ResolveScopedEmployeeId(Guid? requestedEmployeeId)
     {
         if (_currentUser is null || !_currentUser.IsAuthenticated)
-            return (requestedEmployeeId, null);
+            return (null, DashboardErrors.Forbidden);
 
         var isPrivileged = _currentUser.IsInRole(RoleConstants.Admin) ||
                            _currentUser.IsInRole(RoleConstants.Management);
@@ -251,6 +256,13 @@ public class DashboardServices : IDashboardServices
         GetFinanceDashboardQueryDto query,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUser is null ||
+            !_currentUser.IsAuthenticated ||
+            !(_currentUser.IsInRole(RoleConstants.Admin) || _currentUser.IsInRole(RoleConstants.Finance)))
+        {
+            return GenericResult<FinanceDashboardDto>.Failure(DashboardErrors.Forbidden);
+        }
+
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var today = DateOnly.FromDateTime(nowUtc);
 
