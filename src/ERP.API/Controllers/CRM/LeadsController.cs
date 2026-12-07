@@ -1,14 +1,17 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.CRM;
 using ERP.Application.Services.Interfaces.CRM;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
 
 [ApiController]
 [Route("api/v1/leads")]
+[Authorize]
 public class LeadsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues = { "name", "createdAt", "status" };
@@ -21,6 +24,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsRead)]
     public async Task<ActionResult<PaginatedList<LeadDto>>> GetAll(
         [FromQuery] GetLeadsQueryDto query,
         CancellationToken cancellationToken)
@@ -33,6 +37,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpGet("all")]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsRead)]
     public async Task<ActionResult<IReadOnlyList<LeadDto>>> GetAllUnpaginated(
         [FromQuery] GetLeadsQueryDto query,
         CancellationToken cancellationToken)
@@ -45,6 +50,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsRead)]
     public async Task<ActionResult<LeadDto>> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _services.GetByIdAsync(id, cancellationToken);
@@ -52,6 +58,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsCreate)]
     public async Task<ActionResult<LeadDto>> Create(
         [FromBody] CreateLeadDto createLeadDto,
         CancellationToken cancellationToken)
@@ -65,6 +72,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsUpdate)]
     public async Task<ActionResult<LeadDto>> Update(
         Guid id,
         [FromBody] UpdateLeadDto updateLeadDto,
@@ -75,6 +83,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/contact")]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsQualify)]
     public async Task<ActionResult<LeadDto>> MarkContacted(
         Guid id,
         [FromBody] LeadNoteDto request,
@@ -86,6 +95,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/qualify")]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsQualify)]
     public async Task<ActionResult<LeadDto>> Qualify(
         Guid id,
         [FromBody] LeadNoteDto request,
@@ -97,6 +107,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/disqualify")]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsQualify)]
     public async Task<ActionResult<LeadDto>> Disqualify(
         Guid id,
         [FromBody] DisqualifyLeadDto request,
@@ -108,6 +119,7 @@ public class LeadsController : ControllerBase
     }
 
     [HttpPost("{id:guid}/reopen")]
+    [Authorize(Policy = PermissionConstants.Crm.LeadsQualify)]
     public async Task<ActionResult<LeadDto>> Reopen(
         Guid id,
         [FromBody] LeadNoteDto request,

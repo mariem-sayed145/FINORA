@@ -1,4 +1,4 @@
-﻿namespace ERP.Application.Repositories.Identity;
+namespace ERP.Application.Repositories.Identity;
 
 public interface IRefreshTokenRepository
 {
@@ -14,6 +14,11 @@ public interface IRefreshTokenRepository
         string tokenHash,
         CancellationToken cancellationToken = default);
 
+    Task<bool> TryRevokeForRotationAsync(
+        Guid id,
+        Guid replacedByTokenId,
+        CancellationToken cancellationToken = default);
+
     Task RevokeAsync(
         Guid id,
         Guid? replacedByTokenId,
@@ -21,6 +26,10 @@ public interface IRefreshTokenRepository
 
     Task RevokeAllForUserAsync(
         Guid userId,
+        CancellationToken cancellationToken = default);
+
+    Task RevokeAllForRoleAsync(
+        Guid roleId,
         CancellationToken cancellationToken = default);
 
     Task SaveChangesAsync(CancellationToken cancellationToken = default);

@@ -25,4 +25,5 @@ public static class AssignmentErrors
     public const string CannotComplete = "Assignment.CannotComplete";
 
     public const string IncompleteTasks = "Assignment.IncompleteTasks";
+    public const string Forbidden = "Assignment.Forbidden";
 }

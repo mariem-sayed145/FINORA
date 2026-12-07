@@ -1,13 +1,16 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.DTOs.CRM;
 using ERP.Application.Services.Interfaces.CRM;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
 
 [ApiController]
 [Route("api/v1/opportunities")]
+[Authorize]
 public class OpportunitiesController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -25,6 +28,7 @@ public class OpportunitiesController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesRead)]
     public async Task<ActionResult<PaginatedList<OpportunityDto>>> 
         GetAll(
            [FromQuery] GetOpportunitiesQueryDto query,
@@ -58,6 +62,7 @@ public class OpportunitiesController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesRead)]
     public async Task<ActionResult<OpportunityDto>> 
         GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -74,6 +79,7 @@ public class OpportunitiesController : ControllerBase
     }
     
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesCreate)]
     public async Task<ActionResult<OpportunityDto>> Create(
         [FromBody] CreateOpportunityDto createOpportunityDto,
         CancellationToken cancellationToken
@@ -97,6 +103,7 @@ public class OpportunitiesController : ControllerBase
     }
     
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesUpdate)]
     public async Task<ActionResult<OpportunityDto>> Update(Guid id, [FromBody] UpdateOpportunityDto dto,
         CancellationToken cancellationToken)
     {
@@ -115,6 +122,7 @@ public class OpportunitiesController : ControllerBase
         };
     }
     [HttpPost("{id:guid}/stage")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesMoveStage)]
     public async Task<ActionResult<OpportunityDto>> MoveStage(
         Guid id,
         [FromBody] MoveOpportunityStageDto dto,
@@ -139,6 +147,7 @@ public class OpportunitiesController : ControllerBase
         };
     }
     [HttpPost("{id:guid}/win")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesClose)]
     public async Task<ActionResult<OpportunityDto>> MarkWon(
         Guid id,
         [FromBody] OpportunityVersionDto request,
@@ -163,6 +172,7 @@ public class OpportunitiesController : ControllerBase
         };
     }
     [HttpPost("{id:guid}/lose")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesClose)]
     public async Task<ActionResult<OpportunityDto>> MarkLost(
         Guid id,
         [FromBody] LoseOpportunityDto request,
@@ -188,6 +198,7 @@ public class OpportunitiesController : ControllerBase
         };
     }
     [HttpGet("{id:guid}/client-matches")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesConvert)]
     public async Task<ActionResult<IReadOnlyList<ClientMatchDto>>>
         GetClientMatches(
             Guid id,
@@ -208,6 +219,7 @@ public class OpportunitiesController : ControllerBase
     }
 
     [HttpPost("{id:guid}/convert-to-client")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesConvert)]
     public async Task<ActionResult<ConversionResultDto>> ConvertToClient(
         Guid id,
         [FromBody] ConvertOpportunityDto request,

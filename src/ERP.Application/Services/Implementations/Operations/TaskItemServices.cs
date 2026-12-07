@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Exceptions;
 using ERP.Application.Common.Models;
@@ -15,16 +16,61 @@ namespace ERP.Application.Services.Implementations.Operations;
 public sealed class TaskItemServices : ITaskItemServices
 {
     private readonly ITaskItemRepository _repository;
+    private readonly ICurrentUser? _currentUser;
 
-    public TaskItemServices(ITaskItemRepository repository)
+    public TaskItemServices(
+        ITaskItemRepository repository,
+        ICurrentUser? currentUser = null)
     {
         _repository = repository;
+        _currentUser = currentUser;
     }
 
     public async Task<PaginatedList<TaskDto>> GetAllAsync(
         GetTasksQueryDto query, CancellationToken ct = default)
     {
         var predicate = BuildPredicate(query);
+
+        if (_currentUser is { IsAuthenticated: true } && !IsOversightRole())
+        {
+            if (!_currentUser.EmployeeId.HasValue)
+                return new PaginatedList<TaskDto>([], 0, query.PageNumber, query.PageSize);
+
+            var callerEmpId = _currentUser.EmployeeId.Value;
+            var isManager = _currentUser.IsInRole(RoleConstants.Manager);
+            var basePredicate = predicate;
+
+            if (isManager)
+            {
+                predicate = task =>
+                    (task.AssigneeId == callerEmpId || task.Assignment.ManagerId == callerEmpId) &&
+                    (!query.AssignmentId.HasValue || task.AssignmentId == query.AssignmentId.Value) &&
+                    (!query.AssigneeEmployeeId.HasValue || task.AssigneeId == query.AssigneeEmployeeId.Value) &&
+                    (!query.Status.HasValue || task.Status == query.Status.Value) &&
+                    (!query.Priority.HasValue || task.Priority == query.Priority.Value) &&
+                    (!query.DeadlineFrom.HasValue || (task.DueAt.HasValue && task.DueAt.Value >= query.DeadlineFrom.Value.ToDateTime(TimeOnly.MinValue))) &&
+                    (!query.DeadlineTo.HasValue || (task.DueAt.HasValue && task.DueAt.Value < query.DeadlineTo.Value.AddDays(1).ToDateTime(TimeOnly.MinValue))) &&
+                    (!query.Overdue.HasValue || (query.Overdue.Value
+                        ? task.DueAt.HasValue && task.DueAt.Value < DateTime.UtcNow.Date && task.Status != TaskStatus.Completed && task.Status != TaskStatus.Cancelled
+                        : !task.DueAt.HasValue || task.DueAt.Value >= DateTime.UtcNow.Date || task.Status == TaskStatus.Completed || task.Status == TaskStatus.Cancelled)) &&
+                    (string.IsNullOrWhiteSpace(query.Search) || task.Title.Contains(query.Search.Trim()));
+            }
+            else
+            {
+                predicate = task =>
+                    task.AssigneeId == callerEmpId &&
+                    (!query.AssignmentId.HasValue || task.AssignmentId == query.AssignmentId.Value) &&
+                    (!query.AssigneeEmployeeId.HasValue || task.AssigneeId == query.AssigneeEmployeeId.Value) &&
+                    (!query.Status.HasValue || task.Status == query.Status.Value) &&
+                    (!query.Priority.HasValue || task.Priority == query.Priority.Value) &&
+                    (!query.DeadlineFrom.HasValue || (task.DueAt.HasValue && task.DueAt.Value >= query.DeadlineFrom.Value.ToDateTime(TimeOnly.MinValue))) &&
+                    (!query.DeadlineTo.HasValue || (task.DueAt.HasValue && task.DueAt.Value < query.DeadlineTo.Value.AddDays(1).ToDateTime(TimeOnly.MinValue))) &&
+                    (!query.Overdue.HasValue || (query.Overdue.Value
+                        ? task.DueAt.HasValue && task.DueAt.Value < DateTime.UtcNow.Date && task.Status != TaskStatus.Completed && task.Status != TaskStatus.Cancelled
+                        : !task.DueAt.HasValue || task.DueAt.Value >= DateTime.UtcNow.Date || task.Status == TaskStatus.Completed || task.Status == TaskStatus.Cancelled)) &&
+                    (string.IsNullOrWhiteSpace(query.Search) || task.Title.Contains(query.Search.Trim()));
+            }
+        }
 
         var result = await _repository.GetAllAsync(
             query.PageNumber,
@@ -61,6 +107,13 @@ public sealed class TaskItemServices : ITaskItemServices
         if (!await _repository.AssignmentIsActiveAsync(dto.AssignmentId, ct))
             return Failure(TaskErrors.AssignmentNotActive);
 
+        if (_currentUser is { IsAuthenticated: true } && !IsOversightRole())
+        {
+            var managerId = await _repository.GetAssignmentManagerIdAsync(dto.AssignmentId, ct);
+            if (!_currentUser.EmployeeId.HasValue || !managerId.HasValue || managerId.Value != _currentUser.EmployeeId.Value)
+                return Failure(TaskErrors.Forbidden);
+        }
+
         var task = new TaskItem
         {
             AssignmentId = dto.AssignmentId,
@@ -83,9 +136,13 @@ public sealed class TaskItemServices : ITaskItemServices
     {
         var task = await _repository.GetDetailsAsync(id, ct);
 
-        return task == null
-            ? Failure(TaskErrors.NotFound)
-            : GenericResult<TaskDto>.Success(Map(task));
+        if (task == null)
+            return Failure(TaskErrors.NotFound);
+
+        if (!CanReadTask(task))
+            return Failure(TaskErrors.Forbidden);
+
+        return GenericResult<TaskDto>.Success(Map(task));
     }
 
     public async Task<GenericResult<TaskDto>> UpdateAsync(
@@ -95,6 +152,9 @@ public sealed class TaskItemServices : ITaskItemServices
 
         if (task == null)
             return Failure(TaskErrors.NotFound);
+
+        if (!await CanManageTaskAssignmentAsync(task.AssignmentId, ct))
+            return Failure(TaskErrors.Forbidden);
 
         if (task.Status is TaskStatus.Completed or TaskStatus.Cancelled)
             return Failure(TaskErrors.CannotUpdateClosedTask);
@@ -139,6 +199,9 @@ public sealed class TaskItemServices : ITaskItemServices
         if (task == null)
             return Failure(TaskErrors.NotFound);
 
+        if (!await CanManageTaskAssignmentAsync(task.AssignmentId, ct))
+            return Failure(TaskErrors.Forbidden);
+
         if (!await _repository.EmployeeIsActiveAsync(dto.EmployeeId, ct))
             return Failure(TaskErrors.EmployeeNotActive);
 
@@ -157,6 +220,9 @@ public sealed class TaskItemServices : ITaskItemServices
 
         if (task == null)
             return Failure(TaskErrors.NotFound);
+
+        if (!await CanUpdateTaskStatusAsync(task, ct))
+            return Failure(TaskErrors.Forbidden);
 
         if (!Enum.TryParse<TaskStatus>(dto.Status, true, out var newStatus))
             return Failure(TaskErrors.InvalidStatusTransition);
@@ -192,6 +258,7 @@ public sealed class TaskItemServices : ITaskItemServices
             TaskItemId = task.Id,
             PreviousStatus = oldStatus,
             NewStatus = newStatus,
+            ChangedByEmployeeId = _currentUser?.EmployeeId,
             ChangedAt = DateTime.UtcNow,
             Comment = Normalize(dto.Comment)
         }, ct);
@@ -204,9 +271,14 @@ public sealed class TaskItemServices : ITaskItemServices
     public async Task<GenericResult<IReadOnlyList<TaskStatusHistoryDto>>>
         GetStatusHistoryAsync(Guid id, CancellationToken ct = default)
     {
-        if (await _repository.GetByIdAsync(id, ct) == null)
+        var task = await _repository.GetDetailsAsync(id, ct);
+        if (task == null)
             return GenericResult<IReadOnlyList<TaskStatusHistoryDto>>
                 .Failure(TaskErrors.NotFound);
+
+        if (!CanReadTask(task))
+            return GenericResult<IReadOnlyList<TaskStatusHistoryDto>>
+                .Failure(TaskErrors.Forbidden);
 
         var history = await _repository.GetStatusHistoryAsync(id, ct);
 
@@ -346,6 +418,53 @@ public sealed class TaskItemServices : ITaskItemServices
         {
             return false;
         }
+    }
+
+    private bool IsOversightRole() =>
+        _currentUser is null ||
+        !_currentUser.IsAuthenticated ||
+        _currentUser.IsInRole(RoleConstants.Admin) ||
+        _currentUser.IsInRole(RoleConstants.Management);
+
+    private bool CanReadTask(TaskItem task)
+    {
+        if (IsOversightRole())
+            return true;
+
+        if (!_currentUser!.EmployeeId.HasValue)
+            return false;
+
+        var empId = _currentUser.EmployeeId.Value;
+        return task.AssigneeId == empId ||
+               (_currentUser.IsInRole(RoleConstants.Manager) && task.Assignment?.ManagerId == empId);
+    }
+
+    private async Task<bool> CanManageTaskAssignmentAsync(Guid assignmentId, CancellationToken ct)
+    {
+        if (IsOversightRole())
+            return true;
+
+        if (!_currentUser!.IsInRole(RoleConstants.Manager) || !_currentUser.EmployeeId.HasValue)
+            return false;
+
+        var managerId = await _repository.GetAssignmentManagerIdAsync(assignmentId, ct);
+        return managerId.HasValue && managerId.Value == _currentUser.EmployeeId.Value;
+    }
+
+    private async Task<bool> CanUpdateTaskStatusAsync(TaskItem task, CancellationToken ct)
+    {
+        if (IsOversightRole())
+            return true;
+
+        if (!_currentUser!.EmployeeId.HasValue)
+            return false;
+
+        var empId = _currentUser.EmployeeId.Value;
+        if (task.AssigneeId == empId)
+            return true;
+
+        return _currentUser.IsInRole(RoleConstants.Manager) &&
+               await CanManageTaskAssignmentAsync(task.AssignmentId, ct);
     }
 
     private static GenericResult<TaskDto> Failure(string error) =>

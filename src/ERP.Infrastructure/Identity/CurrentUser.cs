@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 using ERP.Application.Abstractions.Identity;
 using Microsoft.AspNetCore.Http;
 
@@ -28,7 +28,7 @@ public class CurrentUser : ICurrentUser
     {
         get
         {
-            var value = User?.FindFirstValue("employee_id");
+            var value = User?.FindFirstValue(ClaimConstants.EmployeeId);
             return Guid.TryParse(value, out var id) ? id : null;
         }
     }
@@ -40,10 +40,13 @@ public class CurrentUser : ICurrentUser
         ?? new List<string>();
 
     public IReadOnlyList<string> Permissions =>
-        User?.FindAll("permission").Select(c => c.Value).ToList()
+        User?.FindAll(ClaimConstants.Permission).Select(c => c.Value).ToList()
         ?? new List<string>();
 
     public bool IsAuthenticated => User?.Identity?.IsAuthenticated ?? false;
+
+    public bool MustChangePassword =>
+        bool.TryParse(User?.FindFirstValue(ClaimConstants.MustChangePassword), out var flag) && flag;
 
     public bool HasPermission(string permission) =>
         Permissions.Contains(permission, StringComparer.OrdinalIgnoreCase);

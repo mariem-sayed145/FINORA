@@ -1,4 +1,4 @@
-﻿using ERP.Application.Repositories.Identity;
+using ERP.Application.Repositories.Identity;
 using ERP.Infrastructure.Identity;
 using ERP.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -47,6 +47,36 @@ public class RefreshTokenRepository : IRefreshTokenRepository
         return (token.Id, token.UserId, token.ExpiresAt, token.RevokedAt);
     }
 
+    public async Task<bool> TryRevokeForRotationAsync(
+        Guid id,
+        Guid replacedByTokenId,
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+
+        if (!_context.Database.IsRelational())
+        {
+            var token = await _context.RefreshTokens
+                .FirstOrDefaultAsync(x => x.Id == id && x.RevokedAt == null && x.ExpiresAt > now, cancellationToken);
+            if (token is null)
+                return false;
+
+            token.RevokedAt = now;
+            token.ReplacedByTokenId = replacedByTokenId;
+            return true;
+        }
+
+        // Atomic single-use rotation on SQL Server to prevent concurrent replay races.
+        var affected = await _context.RefreshTokens
+            .Where(x => x.Id == id && x.RevokedAt == null && x.ExpiresAt > now)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(x => x.RevokedAt, now)
+                .SetProperty(x => x.ReplacedByTokenId, replacedByTokenId),
+                cancellationToken);
+
+        return affected == 1;
+    }
+
     public async Task RevokeAsync(
         Guid id,
         Guid? replacedByTokenId,
@@ -68,6 +98,27 @@ public class RefreshTokenRepository : IRefreshTokenRepository
     {
         var tokens = await _context.RefreshTokens
             .Where(x => x.UserId == userId && x.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in tokens)
+            token.RevokedAt = DateTime.UtcNow;
+    }
+
+    public async Task RevokeAllForRoleAsync(
+        Guid roleId,
+        CancellationToken cancellationToken = default)
+    {
+        var userIds = await _context.Set<Microsoft.AspNetCore.Identity.IdentityUserRole<Guid>>()
+            .Where(ur => ur.RoleId == roleId)
+            .Select(ur => ur.UserId)
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+        if (userIds.Count == 0)
+            return;
+
+        var tokens = await _context.RefreshTokens
+            .Where(x => userIds.Contains(x.UserId) && x.RevokedAt == null)
             .ToListAsync(cancellationToken);
 
         foreach (var token in tokens)

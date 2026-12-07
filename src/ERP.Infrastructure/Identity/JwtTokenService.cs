@@ -1,4 +1,4 @@
-﻿using System.IdentityModel.Tokens.Jwt;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -25,23 +25,25 @@ public class JwtTokenService : IJwtTokenService
         string email,
         Guid? employeeId,
         IEnumerable<string> roles,
-        IEnumerable<string> permissions)
+        IEnumerable<string> permissions,
+        bool mustChangePassword = false)
     {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Email, email),
-            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new(ClaimConstants.MustChangePassword, mustChangePassword ? "true" : "false")
         };
 
         if (employeeId.HasValue)
-            claims.Add(new Claim("employee_id", employeeId.Value.ToString()));
+            claims.Add(new Claim(ClaimConstants.EmployeeId, employeeId.Value.ToString()));
 
         foreach (var role in roles)
             claims.Add(new Claim(ClaimTypes.Role, role));
 
         foreach (var permission in permissions)
-            claims.Add(new Claim("permission", permission));
+            claims.Add(new Claim(ClaimConstants.Permission, permission));
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
         var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);

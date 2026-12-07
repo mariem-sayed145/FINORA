@@ -1,14 +1,17 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Operations;
 using ERP.Application.Services.Interfaces.Operations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Operations;
 
 [ApiController]
 [Route("api/v1/assignments")]
+[Authorize]
 public sealed class AssignmentsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -28,6 +31,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E083
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsRead)]
     public async Task<ActionResult<PaginatedList<AssignmentDto>>> GetAll(
         [FromQuery] GetAssignmentsQueryDto query,
         CancellationToken cancellationToken)
@@ -43,6 +47,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E084
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsCreate)]
     public async Task<ActionResult<AssignmentDto>> Create(
         [FromBody] CreateAssignmentDto dto,
         CancellationToken cancellationToken)
@@ -61,6 +66,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E085
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsRead)]
     public async Task<ActionResult<AssignmentDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -73,6 +79,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E086
     [HttpPost("{id:guid}/assign-manager")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsAssignManager)]
     public async Task<ActionResult<AssignmentDto>> AssignManager(
         Guid id,
         [FromBody] AssignManagerDto dto,
@@ -86,6 +93,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E087
     [HttpPost("{id:guid}/hold")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
     public async Task<ActionResult<AssignmentDto>> Hold(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -99,6 +107,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E088
     [HttpPost("{id:guid}/resume")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
     public async Task<ActionResult<AssignmentDto>> Resume(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -112,6 +121,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E089
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
     public async Task<ActionResult<AssignmentDto>> Cancel(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -125,6 +135,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E090
     [HttpPost("{id:guid}/complete")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
     public async Task<ActionResult<AssignmentDto>> Complete(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -138,6 +149,7 @@ public sealed class AssignmentsController : ControllerBase
 
     // E091
     [HttpGet("{id:guid}/progress")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsRead)]
     public async Task<ActionResult<AssignmentProgressDto>> GetProgress(
         Guid id,
         CancellationToken cancellationToken)
@@ -155,6 +167,9 @@ public sealed class AssignmentsController : ControllerBase
     {
         return error switch
         {
+            AssignmentErrors.Forbidden =>
+                StatusCode(StatusCodes.Status403Forbidden, new { error }),
+
             AssignmentErrors.NotFound =>
                 NotFound(new { error }),
 
@@ -215,6 +230,8 @@ public sealed class AssignmentsController : ControllerBase
     {
         return error switch
         {
+            AssignmentErrors.Forbidden => StatusCode(StatusCodes.Status403Forbidden, new { error }),
+
             AssignmentErrors.NotFound => NotFound(new { error }),
 
             AssignmentErrors.ContractNotFound or

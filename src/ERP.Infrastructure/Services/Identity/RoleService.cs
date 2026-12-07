@@ -1,6 +1,11 @@
-﻿using ERP.Application.Common.Results;
+using System.Text.Json;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Identity;
+using ERP.Application.Repositories.Audit;
+using ERP.Application.Repositories.Identity;
 using ERP.Application.Services.Interfaces.Identity;
+using ERP.Domain.Entities.Audit;
 using ERP.Infrastructure.Identity;
 using ERP.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
@@ -12,11 +17,25 @@ public class RoleService : IRoleService
 {
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly FinoraDbContext _context;
+    private readonly IUserSecurityCache? _securityCache;
+    private readonly IRefreshTokenRepository? _refreshTokenRepository;
+    private readonly IAuditLogRepository? _auditLogRepository;
+    private readonly ICurrentUser? _currentUser;
 
-    public RoleService(RoleManager<ApplicationRole> roleManager, FinoraDbContext context)
+    public RoleService(
+        RoleManager<ApplicationRole> roleManager,
+        FinoraDbContext context,
+        IUserSecurityCache? securityCache = null,
+        IRefreshTokenRepository? refreshTokenRepository = null,
+        IAuditLogRepository? auditLogRepository = null,
+        ICurrentUser? currentUser = null)
     {
         _roleManager = roleManager;
         _context = context;
+        _securityCache = securityCache;
+        _refreshTokenRepository = refreshTokenRepository;
+        _auditLogRepository = auditLogRepository;
+        _currentUser = currentUser;
     }
 
     public async Task<IReadOnlyList<RoleDto>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -111,6 +130,8 @@ public class RoleService : IRoleService
             return GenericResult<RoleDto>.Failure(
                 string.Join(", ", result.Errors.Select(e => e.Description)));
 
+        _securityCache?.InvalidateAll();
+
         var permissions = await GetPermissionCodesAsync(role.Id, cancellationToken);
         return GenericResult<RoleDto>.Success(MapRole(role, permissions));
     }
@@ -141,8 +162,14 @@ public class RoleService : IRoleService
         }
 
         var existing = await _context.RolePermissions
+            .Include(rp => rp.Permission)
             .Where(rp => rp.RoleId == role.Id)
             .ToListAsync(cancellationToken);
+
+        var oldCodes = existing
+            .Select(rp => rp.Permission.Code)
+            .OrderBy(c => c, StringComparer.Ordinal)
+            .ToList();
 
         _context.RolePermissions.RemoveRange(existing);
 
@@ -153,9 +180,29 @@ public class RoleService : IRoleService
         });
 
         await _context.RolePermissions.AddRangeAsync(newLinks, cancellationToken);
-        await _context.SaveChangesAsync(cancellationToken);
 
-        var codes = permissions.Select(p => p.Code).ToList().AsReadOnly();
+        if (_refreshTokenRepository is not null)
+            await _refreshTokenRepository.RevokeAllForRoleAsync(role.Id, cancellationToken);
+
+        var codes = permissions.Select(p => p.Code).OrderBy(c => c, StringComparer.Ordinal).ToList().AsReadOnly();
+
+        if (_auditLogRepository is not null)
+        {
+            await _auditLogRepository.AddAsync(new AuditLog
+            {
+                ActorId = _currentUser?.UserId,
+                Action = "RolePermissionsReplaced",
+                EntityType = nameof(ApplicationRole),
+                EntityId = role.Id.ToString(),
+                OldValues = JsonSerializer.Serialize(new { permissions = oldCodes }),
+                NewValues = JsonSerializer.Serialize(new { permissions = codes }),
+                OccurredAt = DateTime.UtcNow
+            }, cancellationToken);
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        _securityCache?.InvalidateAll();
+
         return GenericResult<RoleDto>.Success(MapRole(role, codes));
     }
 

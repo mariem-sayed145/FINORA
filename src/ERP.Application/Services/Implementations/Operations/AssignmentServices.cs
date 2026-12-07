@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Exceptions;
 using ERP.Application.Common.Models;
@@ -15,10 +16,14 @@ namespace ERP.Application.Services.Implementations.Operations;
 public sealed class AssignmentServices : IAssignmentServices
 {
     private readonly IAssignmentRepository _repository;
+    private readonly ICurrentUser? _currentUser;
 
-    public AssignmentServices(IAssignmentRepository repository)
+    public AssignmentServices(
+        IAssignmentRepository repository,
+        ICurrentUser? currentUser = null)
     {
         _repository = repository;
+        _currentUser = currentUser;
     }
 
     // E083 - Get Assignments
@@ -26,14 +31,35 @@ public sealed class AssignmentServices : IAssignmentServices
         GetAssignmentsQueryDto query,
         CancellationToken cancellationToken = default)
     {
+        var scopedQuery = query;
+        if (_currentUser is { IsAuthenticated: true } && !IsOversightRole())
+        {
+            if (!_currentUser.IsInRole(RoleConstants.Manager) || !_currentUser.EmployeeId.HasValue)
+                return new PaginatedList<AssignmentDto>([], 0, query.PageNumber, query.PageSize);
+
+            scopedQuery = new GetAssignmentsQueryDto
+            {
+                ContractId = query.ContractId,
+                ManagerId = _currentUser.EmployeeId.Value,
+                Status = query.Status,
+                StartFrom = query.StartFrom,
+                StartTo = query.StartTo,
+                Search = query.Search,
+                SortBy = query.SortBy,
+                Descending = query.Descending,
+                PageNumber = query.PageNumber,
+                PageSize = query.PageSize
+            };
+        }
+
         var assignments = await _repository.GetAllAsync(
-            query.PageNumber,
-            query.PageSize,
-            BuildPredicate(query),
+            scopedQuery.PageNumber,
+            scopedQuery.PageSize,
+            BuildPredicate(scopedQuery),
             items => ApplySorting(
                 items,
-                query.SortBy,
-                query.Descending),
+                scopedQuery.SortBy,
+                scopedQuery.Descending),
             cancellationToken);
 
         var items = assignments.Items
@@ -128,6 +154,9 @@ public sealed class AssignmentServices : IAssignmentServices
         if (assignment is null)
             return Failure(AssignmentErrors.NotFound);
 
+        if (!CanAccessAssignment(assignment))
+            return Failure(AssignmentErrors.Forbidden);
+
         return GenericResult<AssignmentDto>.Success(
             MapAssignment(assignment));
     }
@@ -204,6 +233,9 @@ public sealed class AssignmentServices : IAssignmentServices
         if (assignment is null)
             return Failure(AssignmentErrors.NotFound);
 
+        if (!CanAccessAssignment(assignment))
+            return Failure(AssignmentErrors.Forbidden);
+
         if (!TryDecodeVersion(version, out var requestedVersion))
             return Failure(AssignmentErrors.InvalidVersion);
 
@@ -256,6 +288,9 @@ public sealed class AssignmentServices : IAssignmentServices
         if (assignment is null)
             return Failure(AssignmentErrors.NotFound);
 
+        if (!CanAccessAssignment(assignment))
+            return Failure(AssignmentErrors.Forbidden);
+
         if (!TryDecodeVersion(version, out var requestedVersion))
             return Failure(AssignmentErrors.InvalidVersion);
 
@@ -306,6 +341,10 @@ public sealed class AssignmentServices : IAssignmentServices
             return GenericResult<AssignmentProgressDto>.Failure(
                 AssignmentErrors.NotFound);
 
+        if (!CanAccessAssignment(assignment))
+            return GenericResult<AssignmentProgressDto>.Failure(
+                AssignmentErrors.Forbidden);
+
         var totalTasks = assignment.Tasks.Count;
 
         var completedTasks = assignment.Tasks.Count(
@@ -345,6 +384,9 @@ public sealed class AssignmentServices : IAssignmentServices
 
         if (assignment is null)
             return Failure(AssignmentErrors.NotFound);
+
+        if (!CanAccessAssignment(assignment))
+            return Failure(AssignmentErrors.Forbidden);
 
         if (!TryDecodeVersion(version, out var requestedVersion))
             return Failure(AssignmentErrors.InvalidVersion);
@@ -526,6 +568,22 @@ public sealed class AssignmentServices : IAssignmentServices
         {
             return false;
         }
+    }
+
+    private bool IsOversightRole() =>
+        _currentUser is null ||
+        !_currentUser.IsAuthenticated ||
+        _currentUser.IsInRole(RoleConstants.Admin) ||
+        _currentUser.IsInRole(RoleConstants.Management);
+
+    private bool CanAccessAssignment(Assignment assignment)
+    {
+        if (IsOversightRole())
+            return true;
+
+        return _currentUser!.IsInRole(RoleConstants.Manager) &&
+               _currentUser.EmployeeId.HasValue &&
+               assignment.ManagerId == _currentUser.EmployeeId.Value;
     }
 
     private static GenericResult<AssignmentDto> Failure(string error)

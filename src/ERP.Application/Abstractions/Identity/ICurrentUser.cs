@@ -1,4 +1,4 @@
-﻿namespace ERP.Application.Abstractions.Identity;
+namespace ERP.Application.Abstractions.Identity;
 
 public interface ICurrentUser
 {
@@ -8,6 +8,7 @@ public interface ICurrentUser
     IReadOnlyList<string> Roles { get; }
     IReadOnlyList<string> Permissions { get; }
     bool IsAuthenticated { get; }
+    bool MustChangePassword { get; }
     bool HasPermission(string permission);
     bool IsInRole(string role);
 }

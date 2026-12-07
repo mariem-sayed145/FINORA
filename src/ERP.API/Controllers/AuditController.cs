@@ -1,6 +1,8 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Models;
 using ERP.Application.DTOs.Audit;
 using ERP.Application.Services.Interfaces.Audit;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
@@ -15,6 +17,7 @@ namespace ERP.API.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/v1/audit-logs")]
+[Authorize]
 public sealed class AuditController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -38,6 +41,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A page of audit records without their old/new value snapshots.</returns>
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Audit.Read)]
     public async Task<ActionResult<PaginatedList<AuditLogDto>>> GetAll(
         [FromQuery] GetAuditLogsQueryDto query,
         CancellationToken cancellationToken)
@@ -58,6 +62,7 @@ public sealed class AuditController : ControllerBase
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>The audit record, or 404 when it does not exist.</returns>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Audit.Read)]
     public async Task<ActionResult<AuditLogDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)

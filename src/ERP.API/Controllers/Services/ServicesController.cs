@@ -1,14 +1,17 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Services;
 using ERP.Application.Services.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Services;
 
 [ApiController]
 [Route("api/v1/services")]
+[Authorize]
 public sealed class ServicesController : ControllerBase
 {
     private static readonly string[] AllowedSortValues = ["name", "code"];
@@ -22,6 +25,7 @@ public sealed class ServicesController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Services.CatalogRead)]
     public async Task<ActionResult<PaginatedList<ServiceDto>>> GetAll(
         [FromQuery] GetServicesQueryDto query,
         CancellationToken cancellationToken)
@@ -54,6 +58,7 @@ public sealed class ServicesController : ControllerBase
     }
     
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Services.CatalogCreate)]
     public async Task<ActionResult<ServiceDto>> Create(
         [FromBody] CreateServiceDto dto,
         CancellationToken cancellationToken)
@@ -67,6 +72,7 @@ public sealed class ServicesController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Services.CatalogRead)]
     public async Task<ActionResult<ServiceDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -76,6 +82,7 @@ public sealed class ServicesController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Services.CatalogUpdate)]
     public async Task<ActionResult<ServiceDto>> Update(
         Guid id,
         [FromBody] UpdateServiceDto dto,
@@ -86,6 +93,7 @@ public sealed class ServicesController : ControllerBase
     }
     
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = PermissionConstants.Services.CatalogActivate)]
     public async Task<ActionResult<ServiceDto>> Activate(
         Guid id,
         CancellationToken cancellationToken)
@@ -95,6 +103,7 @@ public sealed class ServicesController : ControllerBase
     }
 
     [HttpPost("{id:guid}/deactivate")]
+    [Authorize(Policy = PermissionConstants.Services.CatalogActivate)]
     public async Task<ActionResult<ServiceDto>> Deactivate(
         Guid id,
         CancellationToken cancellationToken)

@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Exceptions;
 using ERP.Application.Common.Models;
@@ -14,10 +15,14 @@ namespace ERP.Application.Services.Implementations.Operations;
 public sealed class TimeSheetServices : ITimeSheetServices
 {
     private readonly ITimeSheetRepository _repository;
+    private readonly ICurrentUser? _currentUser;
 
-    public TimeSheetServices(ITimeSheetRepository repository)
+    public TimeSheetServices(
+        ITimeSheetRepository repository,
+        ICurrentUser? currentUser = null)
     {
         _repository = repository;
+        _currentUser = currentUser;
     }
 
     public async Task<PaginatedList<TimesheetDto>> GetAllAsync(
@@ -25,6 +30,48 @@ public sealed class TimeSheetServices : ITimeSheetServices
         CancellationToken ct = default)
     {
         var predicate = BuildPredicate(query);
+
+        if (_currentUser is { IsAuthenticated: true })
+        {
+            var isOversight =
+                _currentUser.IsInRole(RoleConstants.Admin) ||
+                _currentUser.IsInRole(RoleConstants.Management);
+
+            if (!isOversight)
+            {
+                if (!_currentUser.EmployeeId.HasValue)
+                {
+                    return new PaginatedList<TimesheetDto>(
+                        [], 0, query.PageNumber, query.PageSize);
+                }
+
+                var callerEmployeeId = _currentUser.EmployeeId.Value;
+                var isManager = _currentUser.IsInRole(RoleConstants.Manager);
+
+                if (isManager)
+                {
+                    predicate = t =>
+                        (t.EmployeeId == callerEmployeeId ||
+                         (t.TaskItem.Assignment != null &&
+                          t.TaskItem.Assignment.ManagerId == callerEmployeeId)) &&
+                        (!query.EmployeeId.HasValue || t.EmployeeId == query.EmployeeId.Value) &&
+                        (!query.TaskItemId.HasValue || t.TaskItemId == query.TaskItemId.Value) &&
+                        (!query.Status.HasValue || t.Status == query.Status.Value) &&
+                        (!query.DateFrom.HasValue || t.WorkDate >= query.DateFrom.Value) &&
+                        (!query.DateTo.HasValue || t.WorkDate <= query.DateTo.Value);
+                }
+                else
+                {
+                    predicate = t =>
+                        t.EmployeeId == callerEmployeeId &&
+                        (!query.EmployeeId.HasValue || t.EmployeeId == query.EmployeeId.Value) &&
+                        (!query.TaskItemId.HasValue || t.TaskItemId == query.TaskItemId.Value) &&
+                        (!query.Status.HasValue || t.Status == query.Status.Value) &&
+                        (!query.DateFrom.HasValue || t.WorkDate >= query.DateFrom.Value) &&
+                        (!query.DateTo.HasValue || t.WorkDate <= query.DateTo.Value);
+                }
+            }
+        }
 
         var result = await _repository.GetAllWithDetailsAsync(
             query.PageNumber,
@@ -46,9 +93,29 @@ public sealed class TimeSheetServices : ITimeSheetServices
     {
         var timesheet = await _repository.GetDetailsAsync(id, ct);
 
-        return timesheet == null
-            ? Failure(TimesheetErrors.NotFound)
-            : GenericResult<TimesheetDto>.Success(Map(timesheet));
+        if (timesheet == null)
+            return Failure(TimesheetErrors.NotFound);
+
+        if (_currentUser is { IsAuthenticated: true })
+        {
+            var isOversight =
+                _currentUser.IsInRole(RoleConstants.Admin) ||
+                _currentUser.IsInRole(RoleConstants.Management);
+
+            if (!isOversight)
+            {
+                var callerEmployeeId = _currentUser.EmployeeId;
+                var isOwner = callerEmployeeId.HasValue && timesheet.EmployeeId == callerEmployeeId.Value;
+                var isManagingManager = _currentUser.IsInRole(RoleConstants.Manager)
+                    && callerEmployeeId.HasValue
+                    && timesheet.TaskItem.Assignment?.ManagerId == callerEmployeeId.Value;
+
+                if (!isOwner && !isManagingManager)
+                    return Failure(TimesheetErrors.Forbidden);
+            }
+        }
+
+        return GenericResult<TimesheetDto>.Success(Map(timesheet));
     }
 
     public async Task<GenericResult<TimesheetDto>> CreateAsync(
@@ -62,19 +129,43 @@ public sealed class TimeSheetServices : ITimeSheetServices
         if (dto.WorkDate == default)
             return Failure(TimesheetErrors.InvalidDateRange);
 
-        if (!await _repository.EmployeeExistsAsync(dto.EmployeeId, ct))
+        // Derive the target EmployeeId from the authenticated user unless Admin creates on behalf of an employee.
+        var targetEmployeeId = dto.EmployeeId;
+        if (_currentUser is { IsAuthenticated: true })
+        {
+            var isAdmin = _currentUser.IsInRole(RoleConstants.Admin);
+            if (!isAdmin)
+            {
+                if (!_currentUser.EmployeeId.HasValue)
+                    return Failure(TimesheetErrors.Forbidden);
+
+                if (dto.EmployeeId != Guid.Empty && dto.EmployeeId != _currentUser.EmployeeId.Value)
+                    return Failure(TimesheetErrors.Forbidden);
+
+                targetEmployeeId = _currentUser.EmployeeId.Value;
+            }
+            else if (targetEmployeeId == Guid.Empty)
+            {
+                if (!_currentUser.EmployeeId.HasValue)
+                    return Failure(TimesheetErrors.EmployeeNotFound);
+
+                targetEmployeeId = _currentUser.EmployeeId.Value;
+            }
+        }
+
+        if (!await _repository.EmployeeExistsAsync(targetEmployeeId, ct))
             return Failure(TimesheetErrors.EmployeeNotFound);
 
-        if (!await _repository.EmployeeIsActiveAsync(dto.EmployeeId, ct))
+        if (!await _repository.EmployeeIsActiveAsync(targetEmployeeId, ct))
             return Failure(TimesheetErrors.EmployeeNotActive);
 
         if (!await _repository.TaskAssignedToEmployeeAsync(
-                dto.TaskItemId, dto.EmployeeId, ct))
+                dto.TaskItemId, targetEmployeeId, ct))
             return Failure(TimesheetErrors.TaskNotAssignedToEmployee);
 
         var timesheet = new Timesheet
         {
-            EmployeeId = dto.EmployeeId,
+            EmployeeId = targetEmployeeId,
             TaskItemId = dto.TaskItemId,
             WorkDate = dto.WorkDate,
             Hours = dto.Hours,
@@ -100,6 +191,9 @@ public sealed class TimeSheetServices : ITimeSheetServices
 
         if (timesheet == null)
             return Failure(TimesheetErrors.NotFound);
+
+        if (!CanModifyOwnTimesheet(timesheet, userId))
+            return Failure(TimesheetErrors.Forbidden);
 
         if (timesheet.Status != TimesheetStatus.Draft)
             return Failure(TimesheetErrors.CannotUpdateNonDraft);
@@ -184,6 +278,39 @@ public sealed class TimeSheetServices : ITimeSheetServices
         if (timesheet == null)
             return Failure(TimesheetErrors.NotFound);
 
+        if (newStatus == TimesheetStatus.Submitted)
+        {
+            if (!CanModifyOwnTimesheet(timesheet, userId))
+                return Failure(TimesheetErrors.Forbidden);
+        }
+        else if (newStatus is TimesheetStatus.Approved or TimesheetStatus.Rejected)
+        {
+            if (_currentUser is { IsAuthenticated: true })
+            {
+                var callerEmployeeId = _currentUser.EmployeeId;
+
+                // Prevent self-approval regardless of role.
+                if (timesheet.CreatedBy == userId ||
+                    (callerEmployeeId.HasValue && timesheet.EmployeeId == callerEmployeeId.Value))
+                {
+                    return Failure(TimesheetErrors.CannotSelfReview);
+                }
+
+                var isAdmin = _currentUser.IsInRole(RoleConstants.Admin);
+                if (!isAdmin)
+                {
+                    if (!_currentUser.IsInRole(RoleConstants.Manager) || !callerEmployeeId.HasValue)
+                        return Failure(TimesheetErrors.Forbidden);
+
+                    var assignmentManagerId = await _repository.GetTaskAssignmentManagerIdAsync(
+                        timesheet.TaskItemId, ct);
+
+                    if (!assignmentManagerId.HasValue || assignmentManagerId.Value != callerEmployeeId.Value)
+                        return Failure(TimesheetErrors.Forbidden);
+                }
+            }
+        }
+
         if (timesheet.Status != expectedStatus)
         {
             return Failure(
@@ -199,6 +326,18 @@ public sealed class TimeSheetServices : ITimeSheetServices
         await _repository.SaveChangesAsync(ct);
 
         return await GetByIdAsync(id, ct);
+    }
+
+    private bool CanModifyOwnTimesheet(Timesheet timesheet, Guid userId)
+    {
+        if (_currentUser is not { IsAuthenticated: true })
+            return true;
+
+        if (_currentUser.IsInRole(RoleConstants.Admin))
+            return true;
+
+        return _currentUser.EmployeeId.HasValue &&
+               timesheet.EmployeeId == _currentUser.EmployeeId.Value;
     }
 
     private static Expression<Func<Timesheet, bool>> BuildPredicate(

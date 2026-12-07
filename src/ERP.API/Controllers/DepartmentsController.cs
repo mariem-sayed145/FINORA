@@ -1,4 +1,5 @@
-﻿using ERP.Application.DTOs.Organization;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.DTOs.Organization;
 using ERP.Application.Services.Interfaces.Organization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -67,7 +68,7 @@ public class DepartmentsController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok(result.Data);
     }
     [HttpPost("{id:guid}/deactivate")]
-    [Authorize(Policy = "Organization.Departments.Update")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsActivate)]
     public async Task<IActionResult> Deactivate(
     Guid id,
     CancellationToken cancellationToken)
@@ -79,7 +80,7 @@ public class DepartmentsController : ControllerBase
             : Ok(new { message = "Department deactivated successfully" });
     }
     [HttpPost("{id:guid}/activate")]
-    [Authorize(Policy = "Organization.Departments.Update")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsActivate)]
     public async Task<IActionResult> Activate(
     Guid id,
     CancellationToken cancellationToken)

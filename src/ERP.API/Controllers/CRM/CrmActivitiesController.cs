@@ -1,14 +1,17 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.CRM;
 using ERP.Application.Services.Interfaces.CRM;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
 
 [ApiController]
 [Route("api/v1/crm-activities")]
+[Authorize]
 public sealed class CrmActivitiesController : ControllerBase
 {
     private static readonly string[] EntityTypes = ["Lead", "Opportunity", "Client"];
@@ -18,6 +21,7 @@ public sealed class CrmActivitiesController : ControllerBase
     public CrmActivitiesController(ICrmActivityServices services) => _services = services;
 
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Crm.ActivitiesCreate)]
     public async Task<ActionResult<CrmActivityDto>> Create(
         [FromBody] CreateCrmActivityDto dto,
         CancellationToken cancellationToken)
@@ -34,6 +38,7 @@ public sealed class CrmActivitiesController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Crm.ActivitiesRead)]
     public async Task<ActionResult<PaginatedList<CrmActivityDto>>> GetAll(
         [FromQuery] GetCrmActivitiesQueryDto query,
         CancellationToken cancellationToken)
@@ -46,6 +51,7 @@ public sealed class CrmActivitiesController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Crm.ActivitiesRead)]
     public async Task<ActionResult<CrmActivityDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)

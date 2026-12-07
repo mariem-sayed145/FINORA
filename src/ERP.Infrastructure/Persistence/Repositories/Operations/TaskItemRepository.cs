@@ -38,6 +38,14 @@ public class TaskItemRepository : GenericRepository<TaskItem>, ITaskItemReposito
             ct);
     }
 
+    public async Task<Guid?> GetAssignmentManagerIdAsync(Guid assignmentId, CancellationToken ct = default)
+    {
+        return await _context.Assignments
+            .Where(a => a.Id == assignmentId)
+            .Select(a => a.ManagerId)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Task<bool> EmployeeIsActiveAsync(Guid id, CancellationToken ct = default)
     {
         return _context.Employees.AnyAsync(

@@ -1,10 +1,12 @@
 using System.Security.Claims;
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.BackgroundProcessing;
 using ERP.Application.Services.Implementations.BackgroundProcessing;
 using ERP.Application.Services.Interfaces.BackgroundProcessing;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
@@ -26,6 +28,7 @@ namespace ERP.API.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/v1/jobs")]
+[Authorize]
 public sealed class BackgroundJobsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues = ["createdAt", "status"];
@@ -41,6 +44,7 @@ public sealed class BackgroundJobsController : ControllerBase
     /// <param name="query">Filter, sort and pagination parameters.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Jobs.Read)]
     public async Task<ActionResult<PaginatedList<JobDto>>> GetAll(
         [FromQuery] GetJobsQueryDto query,
         CancellationToken cancellationToken)
@@ -61,6 +65,7 @@ public sealed class BackgroundJobsController : ControllerBase
     /// <param name="id">Job identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Jobs.Read)]
     public async Task<ActionResult<JobDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -79,6 +84,7 @@ public sealed class BackgroundJobsController : ControllerBase
     /// <param name="id">Job identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpGet("{id:guid}/result")]
+    [Authorize(Policy = PermissionConstants.Jobs.Read)]
     public async Task<ActionResult<JobResultDto>> GetResult(
         Guid id,
         CancellationToken cancellationToken)
@@ -97,6 +103,7 @@ public sealed class BackgroundJobsController : ControllerBase
     /// <param name="id">Job identifier.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Policy = PermissionConstants.Jobs.Cancel)]
     public async Task<ActionResult<JobDto>> Cancel(
         Guid id,
         CancellationToken cancellationToken)
