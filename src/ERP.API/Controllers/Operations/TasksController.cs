@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Operations;
 
+/// <summary>Manages assignment tasks, task status history, and employee workload.</summary>
 [ApiController]
 [Route("api/v1/tasks")]
 public sealed class TasksController : ControllerBase
@@ -19,6 +20,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E092
+    /// <summary>Lists task records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<ActionResult<PaginatedList<TaskDto>>> GetAll(
         [FromQuery] GetTasksQueryDto query,
@@ -42,6 +44,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E093
+    /// <summary>Creates a task from the supplied request.</summary>
     [HttpPost]
     public async Task<ActionResult<TaskDto>> Create(
         CreateTaskDto dto, CancellationToken ct)
@@ -56,6 +59,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E094
+    /// <summary>Returns one task by its identifier.</summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<TaskDto>> GetById(
         Guid id, CancellationToken ct)
@@ -65,6 +69,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E095
+    /// <summary>Updates the specified task.</summary>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<TaskDto>> Update(
         Guid id, UpdateTaskDto dto, CancellationToken ct)
@@ -74,6 +79,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E096
+    /// <summary>Assigns an employee to the specified task.</summary>
     [HttpPost("{id:guid}/assign")]
     public async Task<ActionResult<TaskDto>> Assign(
         Guid id, AssignTaskDto dto, CancellationToken ct)
@@ -83,6 +89,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E097
+    /// <summary>Changes the task status and records the status transition.</summary>
     [HttpPost("{id:guid}/status")]
     public async Task<ActionResult<TaskDto>> UpdateStatus(
         Guid id, UpdateTaskStatusDto dto, CancellationToken ct)
@@ -92,6 +99,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E098
+    /// <summary>Returns the status change history for the specified task.</summary>
     [HttpGet("{id:guid}/status-history")]
     public async Task<ActionResult<IReadOnlyList<TaskStatusHistoryDto>>>
         GetStatusHistory(Guid id, CancellationToken ct)
@@ -105,6 +113,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E099
+    /// <summary>Returns task workload totals grouped by employee.</summary>
     [HttpGet("/api/v1/workload")]
     public async Task<ActionResult<IReadOnlyList<EmployeeWorkloadDto>>>
         GetWorkload(CancellationToken ct)

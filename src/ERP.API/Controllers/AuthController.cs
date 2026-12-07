@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Provides sign-in, token renewal, sign-out, and current-user account endpoints.</summary>
 [ApiController]
 [Route("api/v1/auth")]
 public class AuthController : ControllerBase
@@ -16,6 +17,7 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
+    /// <summary>Validates credentials and issues an access token and refresh token.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
     public async Task<IActionResult> Login(
@@ -31,6 +33,7 @@ public class AuthController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Renews the token pair using a valid refresh token.</summary>
     [HttpPost("refresh")]
     [AllowAnonymous]
     public async Task<IActionResult> Refresh(
@@ -46,6 +49,7 @@ public class AuthController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Revokes the current refresh token and ends the session.</summary>
     [HttpPost("logout")]
     [Authorize]
     public async Task<IActionResult> Logout(
@@ -56,6 +60,7 @@ public class AuthController : ControllerBase
         return result.IsSuccess ? Ok() : BadRequest(new { error = result.Error });
     }
 
+    /// <summary>Returns the authenticated user profile and permissions.</summary>
     [HttpGet("me")]
     [Authorize]
     public async Task<IActionResult> Me(CancellationToken cancellationToken)
@@ -68,6 +73,7 @@ public class AuthController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Changes the authenticated user password after validating the current password.</summary>
     [HttpPost("change-password")]
     [Authorize]
     public async Task<IActionResult> ChangePassword(

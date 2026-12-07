@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Manages roles and replaces the permissions assigned to a role.</summary>
 [ApiController]
 [Route("api/v1/roles")]
 [Authorize]
@@ -17,6 +18,7 @@ public class RolesController : ControllerBase
         _roleService = roleService;
     }
 
+    /// <summary>Returns the available roles for user and permission management.</summary>
     [HttpGet]
     [Authorize(Policy = "Identity.Roles.Read")]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
@@ -25,6 +27,7 @@ public class RolesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns one role by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = "Identity.Roles.Read")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
@@ -33,6 +36,7 @@ public class RolesController : ControllerBase
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Creates a role from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = "Identity.Roles.Manage")]
     public async Task<IActionResult> Create(
@@ -46,6 +50,7 @@ public class RolesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
+    /// <summary>Updates the specified role.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "Identity.Roles.Manage")]
     public async Task<IActionResult> Update(
@@ -57,6 +62,7 @@ public class RolesController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Replaces the complete permission set assigned to the specified role.</summary>
     [HttpPut("{id:guid}/permissions")]
     [Authorize(Policy = "Identity.Permissions.Assign")]
     public async Task<IActionResult> ReplacePermissions(

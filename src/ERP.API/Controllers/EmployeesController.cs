@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Manages employee records and their activation state.</summary>
 [ApiController]
 [Route("api/v1/employees")]
 [Authorize]
@@ -17,6 +18,7 @@ public class EmployeesController : ControllerBase
         _employeeService = employeeService;
     }
 
+    /// <summary>Lists employee records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = "Organization.Employees.Read")]
     public async Task<IActionResult> GetAll(
@@ -27,6 +29,7 @@ public class EmployeesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns one employee by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = "Organization.Employees.Read")]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
@@ -35,6 +38,7 @@ public class EmployeesController : ControllerBase
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Creates an employee from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = "Organization.Employees.Create")]
     public async Task<IActionResult> Create(
@@ -48,6 +52,7 @@ public class EmployeesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
+    /// <summary>Updates the specified employee.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = "Organization.Employees.Update")]
     public async Task<IActionResult> Update(
@@ -59,6 +64,7 @@ public class EmployeesController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Deactivates the specified employee.</summary>
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = "Organization.Employees.Activate")]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
@@ -67,6 +73,7 @@ public class EmployeesController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
     }
 
+    /// <summary>Activates the specified employee.</summary>
     [HttpPost("{id:guid}/activate")]
     [Authorize(Policy = "Organization.Employees.Activate")]
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)

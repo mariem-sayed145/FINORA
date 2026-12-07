@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Lists user notifications and tracks read state.</summary>
 [ApiController]
 [Route("api/v1/notifications")]
 [Authorize]
@@ -19,6 +20,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E184: Get notifications
+    /// <summary>Lists notification records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] GetNotificationsQueryDto query,
@@ -55,6 +57,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E185: Get notification by ID
+    /// <summary>Returns one notification by its identifier.</summary>
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(
         Guid id,
@@ -74,6 +77,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E186: Mark one notification as read
+    /// <summary>Marks the specified notification as read for the current user.</summary>
     [HttpPost("{id:guid}/read")]
     public async Task<IActionResult> MarkAsRead(
         Guid id,
@@ -93,6 +97,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E187: Mark all notifications as read
+    /// <summary>Marks all notifications for the current user as read.</summary>
     [HttpPost("read-all")]
     public async Task<IActionResult> MarkAllAsRead(
         [FromBody] MarkAllNotificationsReadDto? dto,
@@ -115,6 +120,7 @@ public sealed class NotificationsController : ControllerBase
     }
 
     // E188: Get unread count
+    /// <summary>Returns the number of unread notifications for the current user.</summary>
     [HttpGet("unread-count")]
     public async Task<IActionResult> GetUnreadCount(
         CancellationToken ct)

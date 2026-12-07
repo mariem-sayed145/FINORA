@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Manages uploaded documents and their links to business records.</summary>
 [ApiController]
 [Route("api/v1/documents")]
 [Authorize]
@@ -18,6 +19,7 @@ public sealed class DocumentsController : ControllerBase
         _service = service;
     }
 
+    /// <summary>Stores an uploaded file and its document metadata.</summary>
     [HttpPost]
     [RequestSizeLimit(10 * 1024 * 1024)]
     public async Task<IActionResult> Upload(
@@ -53,6 +55,7 @@ public sealed class DocumentsController : ControllerBase
             result);
     }
 
+    /// <summary>Lists document records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<IActionResult> GetAll(
         [FromQuery] DocumentQueryDto query,
@@ -61,6 +64,7 @@ public sealed class DocumentsController : ControllerBase
         return Ok(await _service.GetAllAsync(query, ct));
     }
 
+    /// <summary>Returns one document by its identifier.</summary>
     [HttpGet("{id:guid}")]
     public async Task<IActionResult> GetById(
         Guid id,
@@ -71,6 +75,7 @@ public sealed class DocumentsController : ControllerBase
         return result == null ? NotFound() : Ok(result);
     }
 
+    /// <summary>Updates the specified document.</summary>
     [HttpPut("{id:guid}")]
     public async Task<IActionResult> Update(
         Guid id,
@@ -82,6 +87,7 @@ public sealed class DocumentsController : ControllerBase
         return result == null ? NotFound() : Ok(result);
     }
 
+    /// <summary>Returns the content stream of the specified document.</summary>
     [HttpGet("{id:guid}/content")]
     public async Task<IActionResult> Download(
         Guid id,
@@ -100,6 +106,7 @@ public sealed class DocumentsController : ControllerBase
             result.Value.FileName);
     }
 
+    /// <summary>Deletes the specified document when its lifecycle rules allow it.</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(
         Guid id,
@@ -110,6 +117,7 @@ public sealed class DocumentsController : ControllerBase
         return result ? NoContent() : NotFound();
     }
 
+    /// <summary>Links the document to a supported business record.</summary>
     [HttpPost("{id:guid}/associations")]
     public async Task<IActionResult> AddAssociation(
         Guid id,
@@ -123,6 +131,7 @@ public sealed class DocumentsController : ControllerBase
             : CreatedAtAction(nameof(GetById), new { id }, result);
     }
 
+    /// <summary>Removes a document link from the specified business record.</summary>
     [HttpDelete("{id:guid}/associations/{associationId:guid}")]
     public async Task<IActionResult> RemoveAssociation(
         Guid id,

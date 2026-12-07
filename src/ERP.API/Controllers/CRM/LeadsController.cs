@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
 
+/// <summary>Manages leads and their qualification lifecycle.</summary>
 [ApiController]
 [Route("api/v1/leads")]
 public class LeadsController : ControllerBase
@@ -20,6 +21,7 @@ public class LeadsController : ControllerBase
         _services = services;
     }
 
+    /// <summary>Lists lead records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<ActionResult<PaginatedList<LeadDto>>> GetAll(
         [FromQuery] GetLeadsQueryDto query,
@@ -32,6 +34,7 @@ public class LeadsController : ControllerBase
         return Ok(await _services.GetAllPaginatedAsync(query, cancellationToken));
     }
 
+    /// <summary>Lists all lead records without pagination.</summary>
     [HttpGet("all")]
     public async Task<ActionResult<IReadOnlyList<LeadDto>>> GetAllUnpaginated(
         [FromQuery] GetLeadsQueryDto query,
@@ -44,6 +47,7 @@ public class LeadsController : ControllerBase
         return Ok(await _services.GetAllAsync(query, cancellationToken));
     }
 
+    /// <summary>Returns one lead by its identifier.</summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<LeadDto>> GetById(Guid id, CancellationToken cancellationToken)
     {
@@ -51,6 +55,7 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Creates a lead from the supplied request.</summary>
     [HttpPost]
     public async Task<ActionResult<LeadDto>> Create(
         [FromBody] CreateLeadDto createLeadDto,
@@ -64,6 +69,7 @@ public class LeadsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data.Id }, result.Data);
     }
 
+    /// <summary>Updates the specified lead.</summary>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<LeadDto>> Update(
         Guid id,
@@ -74,6 +80,7 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Records that the lead has been contacted, using the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/contact")]
     public async Task<ActionResult<LeadDto>> MarkContacted(
         Guid id,
@@ -85,6 +92,7 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Qualifies the lead and applies the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/qualify")]
     public async Task<ActionResult<LeadDto>> Qualify(
         Guid id,
@@ -96,6 +104,7 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Disqualifies the lead with a reason and applies the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/disqualify")]
     public async Task<ActionResult<LeadDto>> Disqualify(
         Guid id,
@@ -107,6 +116,7 @@ public class LeadsController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Reopens the lead for follow-up and applies the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/reopen")]
     public async Task<ActionResult<LeadDto>> Reopen(
         Guid id,

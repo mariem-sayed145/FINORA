@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
 
+/// <summary>Manages sales opportunities, lifecycle transitions, and client conversion.</summary>
 [ApiController]
 [Route("api/v1/opportunities")]
 public class OpportunitiesController : ControllerBase
@@ -24,6 +25,7 @@ public class OpportunitiesController : ControllerBase
         _services = services;
     }
 
+    /// <summary>Lists opportunity records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<ActionResult<PaginatedList<OpportunityDto>>> 
         GetAll(
@@ -57,6 +59,7 @@ public class OpportunitiesController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns one opportunity, including its current stage and version, by identifier.</summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OpportunityDto>> 
         GetByIdAsync(Guid id, CancellationToken cancellationToken)
@@ -73,6 +76,7 @@ public class OpportunitiesController : ControllerBase
         };
     }
     
+    /// <summary>Creates an opportunity from the supplied request.</summary>
     [HttpPost]
     public async Task<ActionResult<OpportunityDto>> Create(
         [FromBody] CreateOpportunityDto createOpportunityDto,
@@ -96,6 +100,7 @@ public class OpportunitiesController : ControllerBase
             opportunities.Data);
     }
     
+    /// <summary>Updates the specified opportunity.</summary>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<OpportunityDto>> Update(Guid id, [FromBody] UpdateOpportunityDto dto,
         CancellationToken cancellationToken)
@@ -114,6 +119,7 @@ public class OpportunitiesController : ControllerBase
             _ => BadRequest(result)
         };
     }
+    /// <summary>Moves the opportunity to the requested sales stage.</summary>
     [HttpPost("{id:guid}/stage")]
     public async Task<ActionResult<OpportunityDto>> MoveStage(
         Guid id,
@@ -138,6 +144,7 @@ public class OpportunitiesController : ControllerBase
             _ => BadRequest(result)
         };
     }
+    /// <summary>Marks the opportunity as won.</summary>
     [HttpPost("{id:guid}/win")]
     public async Task<ActionResult<OpportunityDto>> MarkWon(
         Guid id,
@@ -162,6 +169,7 @@ public class OpportunitiesController : ControllerBase
             _ => BadRequest(result)
         };
     }
+    /// <summary>Marks the opportunity as lost with the supplied reason.</summary>
     [HttpPost("{id:guid}/lose")]
     public async Task<ActionResult<OpportunityDto>> MarkLost(
         Guid id,
@@ -187,6 +195,7 @@ public class OpportunitiesController : ControllerBase
             _ => BadRequest(result)
         };
     }
+    /// <summary>Finds potential client matches for the specified opportunity.</summary>
     [HttpGet("{id:guid}/client-matches")]
     public async Task<ActionResult<IReadOnlyList<ClientMatchDto>>>
         GetClientMatches(
@@ -207,6 +216,7 @@ public class OpportunitiesController : ControllerBase
         };
     }
 
+    /// <summary>Converts the opportunity into a client record.</summary>
     [HttpPost("{id:guid}/convert-to-client")]
     public async Task<ActionResult<ConversionResultDto>> ConvertToClient(
         Guid id,

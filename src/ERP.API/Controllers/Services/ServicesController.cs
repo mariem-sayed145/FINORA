@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Services;
 
+/// <summary>Manages the reusable service catalog.</summary>
 [ApiController]
 [Route("api/v1/services")]
 public sealed class ServicesController : ControllerBase
@@ -21,6 +22,7 @@ public sealed class ServicesController : ControllerBase
         _services = services;
     }
 
+    /// <summary>Lists service records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<ActionResult<PaginatedList<ServiceDto>>> GetAll(
         [FromQuery] GetServicesQueryDto query,
@@ -53,6 +55,7 @@ public sealed class ServicesController : ControllerBase
         return Ok(result);
     }
     
+    /// <summary>Creates a service from the supplied request.</summary>
     [HttpPost]
     public async Task<ActionResult<ServiceDto>> Create(
         [FromBody] CreateServiceDto dto,
@@ -66,6 +69,7 @@ public sealed class ServicesController : ControllerBase
         return Created($"/api/v1/services/{result.Data.Id}", result.Data);
     }
 
+    /// <summary>Returns one service by its identifier.</summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ServiceDto>> GetById(
         Guid id,
@@ -75,6 +79,7 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Updates the specified service.</summary>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ServiceDto>> Update(
         Guid id,
@@ -85,6 +90,7 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
     
+    /// <summary>Activates the specified service.</summary>
     [HttpPost("{id:guid}/activate")]
     public async Task<ActionResult<ServiceDto>> Activate(
         Guid id,
@@ -94,6 +100,7 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Deactivates the specified service.</summary>
     [HttpPost("{id:guid}/deactivate")]
     public async Task<ActionResult<ServiceDto>> Deactivate(
         Guid id,

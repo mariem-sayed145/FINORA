@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Services;
 
+/// <summary>Manages services and pricing attached to a contract.</summary>
 [ApiController]
 [Route("api/v1/contracts/{contractId:guid}/services")]
 public sealed class ContractServicesController : ControllerBase
@@ -14,6 +15,7 @@ public sealed class ContractServicesController : ControllerBase
 
     public ContractServicesController(IServiceContractServices services) => _services = services;
 
+    /// <summary>Lists contracted service records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<ActionResult<IReadOnlyList<ContractedServiceDto>>> GetAll(
         Guid contractId,
@@ -25,6 +27,7 @@ public sealed class ContractServicesController : ControllerBase
             : MapError(result);
     }
 
+    /// <summary>Creates a contracted service from the supplied request.</summary>
     [HttpPost]
     public async Task<ActionResult<ContractedServiceDto>> Create(
         Guid contractId,
@@ -41,6 +44,7 @@ public sealed class ContractServicesController : ControllerBase
             result.Data);
     }
 
+    /// <summary>Returns one contracted service by its identifier.</summary>
     [HttpGet("{contractedServiceId:guid}")]
     public async Task<ActionResult<ContractedServiceDto>> GetById(
         Guid contractId,
@@ -54,6 +58,7 @@ public sealed class ContractServicesController : ControllerBase
             : MapError(result);
     }
 
+    /// <summary>Updates the specified contracted service.</summary>
     [HttpPut("{contractedServiceId:guid}")]
     public async Task<ActionResult<ContractedServiceDto>> Update(
         Guid contractId,
@@ -68,6 +73,7 @@ public sealed class ContractServicesController : ControllerBase
             : MapError(result);
     }
 
+    /// <summary>Deletes the specified contracted service when its lifecycle rules allow it.</summary>
     [HttpDelete("{contractedServiceId:guid}")]
     public async Task<IActionResult> Delete(
         Guid contractId,
@@ -88,6 +94,7 @@ public sealed class ContractServicesController : ControllerBase
         };
     }
 
+    /// <summary>Cancels the contracted service with a reason when no open assignments prevent cancellation.</summary>
     [HttpPost("{contractedServiceId:guid}/cancel")]
     public async Task<ActionResult<ContractedServiceDto>> Cancel(
         Guid contractId,

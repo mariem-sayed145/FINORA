@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Lists the permission catalog and permissions assigned to roles.</summary>
 [ApiController]
 [Route("api/v1/permissions")]
 [Authorize]
@@ -16,6 +17,7 @@ public class PermissionsController : ControllerBase
         _permissionService = permissionService;
     }
 
+    /// <summary>Returns the permission catalog used to authorize application operations.</summary>
     [HttpGet]
     [Authorize(Policy = "Identity.Permissions.Read")]
     public async Task<IActionResult> GetAll(
@@ -26,6 +28,7 @@ public class PermissionsController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns the permissions assigned to the specified role.</summary>
     [HttpGet("by-role/{roleId:guid}")]
     [Authorize(Policy = "Identity.Permissions.Read")]
     public async Task<IActionResult> GetByRole(

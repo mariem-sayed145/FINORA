@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.IO;
 using ERP.API.HealthChecks;
 namespace ERP.API.Extensions;
 
@@ -12,8 +13,18 @@ public static class ServiceCollectionExtensions
             {
                 options.JsonSerializerOptions.Converters.Add(
                     new JsonStringEnumConverter());
-            });        services.AddEndpointsApiExplorer();
-        services.AddSwaggerGen();
+            });
+        services.AddEndpointsApiExplorer();
+        services.AddSwaggerGen(options =>
+        {
+            foreach (var xmlFile in new[] { "ERP.API.xml", "ERP.Application.xml" })
+            {
+                var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+
+                if (File.Exists(xmlPath))
+                    options.IncludeXmlComments(xmlPath);
+            }
+        });
 
         return services;
     }

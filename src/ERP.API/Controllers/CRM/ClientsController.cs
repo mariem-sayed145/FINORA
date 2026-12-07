@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
 
+/// <summary>Manages CRM client records and their activation state.</summary>
 [ApiController]
 [Route("api/v1/clients")]
 public sealed class ClientsController : ControllerBase
@@ -17,6 +18,7 @@ public sealed class ClientsController : ControllerBase
 
     public ClientsController(IClientServices services) => _services = services;
 
+    /// <summary>Lists client records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     public async Task<ActionResult<PaginatedList<ClientDto>>> GetAll(
         [FromQuery] GetClientsQueryDto query,
@@ -29,6 +31,7 @@ public sealed class ClientsController : ControllerBase
         return Ok(await _services.GetAllAsync(query, cancellationToken));
     }
 
+    /// <summary>Creates a client from the supplied request.</summary>
     [HttpPost]
     public async Task<ActionResult<ClientDto>> Create(
         [FromBody] CreateClientDto dto,
@@ -41,6 +44,7 @@ public sealed class ClientsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data.Id }, result.Data);
     }
 
+    /// <summary>Returns one client by its identifier.</summary>
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ClientDto>> GetById(
         Guid id,
@@ -50,6 +54,7 @@ public sealed class ClientsController : ControllerBase
         return ToClientResult(result);
     }
 
+    /// <summary>Updates the specified client.</summary>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ClientDto>> Update(
         Guid id,
@@ -60,18 +65,21 @@ public sealed class ClientsController : ControllerBase
         return ToClientResult(result);
     }
 
+    /// <summary>Activates the specified client.</summary>
     [HttpPost("{id:guid}/activate")]
     public async Task<ActionResult<ClientDto>> Activate(
         Guid id,
         CancellationToken cancellationToken) =>
         ToClientResult(await _services.ActivateAsync(id, cancellationToken));
 
+    /// <summary>Deactivates the specified client.</summary>
     [HttpPost("{id:guid}/deactivate")]
     public async Task<ActionResult<ClientDto>> Deactivate(
         Guid id,
         CancellationToken cancellationToken) =>
         ToClientResult(await _services.DeactivateAsync(id, cancellationToken));
 
+    /// <summary>Deletes the specified client when its lifecycle rules allow it.</summary>
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> Delete(
         Guid id,
