@@ -19,7 +19,8 @@ namespace ERP.Infrastructure.Persistence.Context;
 
 public class FinoraDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
 {
-    public FinoraDbContext(DbContextOptions<FinoraDbContext> options) : base(options)
+    public FinoraDbContext(DbContextOptions<FinoraDbContext> options)
+        : base(options)
     {
     }
 
@@ -67,7 +68,7 @@ public class FinoraDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
     public DbSet<JournalEntryLine> JournalEntryLines => Set<JournalEntryLine>();
 
-    // Idempotency (Idempotency-Key header on financial commands)
+    // Idempotency
     public DbSet<IdempotencyKey> IdempotencyKeys => Set<IdempotencyKey>();
 
     // Notifications
@@ -83,14 +84,21 @@ public class FinoraDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(FinoraDbContext).Assembly);
-        // Hands out journal entry numbers (JE-000001, JE-000002, ...). A sequence never gives the same
-        // number twice, even when two entries are created at the same moment.
-        modelBuilder.HasSequence<int>("JournalEntryNumbers").StartsAt(1).IncrementsBy(1);
-
+        // Apply ASP.NET Core Identity configurations first.
         base.OnModelCreating(modelBuilder);
-        modelBuilder.ApplyConfigurationsFromAssembly(typeof(FinoraDbContext).Assembly);
 
+        // Apply all project entity configurations exactly once.
+        modelBuilder.ApplyConfigurationsFromAssembly(
+            typeof(FinoraDbContext).Assembly);
+
+        // Journal entry numbering sequence.
+        // Generates unique sequential numbers:
+        // JE-000001, JE-000002, ...
+        modelBuilder.HasSequence<int>("JournalEntryNumbers")
+            .StartsAt(1)
+            .IncrementsBy(1);
+
+        // Role-Permission relationship configuration.
         modelBuilder.Entity<RolePermission>(entity =>
         {
             entity.HasKey(x => new { x.RoleId, x.PermissionId });
@@ -106,13 +114,19 @@ public class FinoraDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Refresh Token configuration.
         modelBuilder.Entity<RefreshToken>(entity =>
         {
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.TokenHash).IsUnique();
+
+            entity.HasIndex(x => x.TokenHash)
+                .IsUnique();
+
             entity.HasIndex(x => x.UserId);
 
-            entity.Property(x => x.TokenHash).HasMaxLength(200).IsRequired();
+            entity.Property(x => x.TokenHash)
+                .HasMaxLength(200)
+                .IsRequired();
 
             entity.HasOne(x => x.User)
                 .WithMany(x => x.RefreshTokens)
@@ -120,19 +134,36 @@ public class FinoraDbContext : IdentityDbContext<ApplicationUser, ApplicationRol
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
+        // Permission configuration.
         modelBuilder.Entity<Permission>(entity =>
         {
             entity.HasKey(x => x.Id);
-            entity.HasIndex(x => x.Code).IsUnique();
-            entity.Property(x => x.Code).HasMaxLength(150).IsRequired();
-            entity.Property(x => x.Name).HasMaxLength(200).IsRequired();
-            entity.Property(x => x.Module).HasMaxLength(100).IsRequired();
+
+            entity.HasIndex(x => x.Code)
+                .IsUnique();
+
+            entity.Property(x => x.Code)
+                .HasMaxLength(150)
+                .IsRequired();
+
+            entity.Property(x => x.Name)
+                .HasMaxLength(200)
+                .IsRequired();
+
+            entity.Property(x => x.Module)
+                .HasMaxLength(100)
+                .IsRequired();
         });
 
+        // Application User configuration.
         modelBuilder.Entity<ApplicationUser>(entity =>
         {
-            entity.Property(x => x.Status).HasMaxLength(30).IsRequired();
+            entity.Property(x => x.Status)
+                .HasMaxLength(30)
+                .IsRequired();
+
             entity.HasIndex(x => x.EmployeeId);
+
             entity.HasOne(x => x.Employee)
                 .WithMany()
                 .HasForeignKey(x => x.EmployeeId)
