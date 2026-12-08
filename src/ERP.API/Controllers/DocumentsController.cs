@@ -1,4 +1,6 @@
 using System.Security.Claims;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.Common.Exceptions;
 using ERP.Application.DTOs.Documents;
 using ERP.Application.Services.Documents;
 using Microsoft.AspNetCore.Authorization;
@@ -21,6 +23,7 @@ public sealed class DocumentsController : ControllerBase
 
     /// <summary>Stores an uploaded file and its document metadata.</summary>
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Documents.Upload)]
     [RequestSizeLimit(10 * 1024 * 1024)]
     public async Task<IActionResult> Upload(
         IFormFile file,
@@ -30,6 +33,9 @@ public sealed class DocumentsController : ControllerBase
         [FromForm] string? description,
         CancellationToken ct)
     {
+        if (!TryGetUserId(out var userId))
+            return Unauthorized();
+
         if (file == null || file.Length == 0)
             return BadRequest("File is required.");
 
@@ -38,119 +44,216 @@ public sealed class DocumentsController : ControllerBase
 
         await using var stream = file.OpenReadStream();
 
-        var result = await _service.UploadAsync(
-            stream,
-            file.FileName,
-            file.ContentType,
-            category,
-            description,
-            entityType,
-            entityId,
-            GetUserId(),
-            ct);
+        try
+        {
+            var result = await _service.UploadAsync(
+                stream,
+                file.FileName,
+                file.ContentType,
+                category,
+                description,
+                entityType,
+                entityId,
+                userId,
+                ct);
 
-        return CreatedAtAction(
-            nameof(GetById),
-            new { id = result.Id },
-            result);
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = result.Id },
+                result);
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     /// <summary>Lists document records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Documents.Read)]
     public async Task<IActionResult> GetAll(
         [FromQuery] DocumentQueryDto query,
         CancellationToken ct)
     {
-        return Ok(await _service.GetAllAsync(query, ct));
+        if (!TryGetUserId(out _))
+            return Unauthorized();
+
+        try
+        {
+            return Ok(await _service.GetAllAsync(query, ct));
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     /// <summary>Returns one document by its identifier.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Documents.Read)]
     public async Task<IActionResult> GetById(
         Guid id,
         CancellationToken ct)
     {
-        var result = await _service.GetByIdAsync(id, ct);
+        if (!TryGetUserId(out _))
+            return Unauthorized();
 
-        return result == null ? NotFound() : Ok(result);
+        try
+        {
+            var result = await _service.GetByIdAsync(id, ct);
+            return result == null ? NotFound() : Ok(result);
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
     }
 
     /// <summary>Updates the specified document.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Documents.Update)]
     public async Task<IActionResult> Update(
         Guid id,
         UpdateDocumentDto dto,
         CancellationToken ct)
     {
-        var result = await _service.UpdateAsync(id, dto, ct);
+        if (!TryGetUserId(out _))
+            return Unauthorized();
 
-        return result == null ? NotFound() : Ok(result);
+        try
+        {
+            var result = await _service.UpdateAsync(id, dto, ct);
+            return result == null ? NotFound() : Ok(result);
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
     }
 
     /// <summary>Returns the content stream of the specified document.</summary>
     [HttpGet("{id:guid}/content")]
+    [Authorize(Policy = PermissionConstants.Documents.Read)]
     public async Task<IActionResult> Download(
         Guid id,
         CancellationToken ct)
     {
-        var result = await _service.DownloadAsync(id, ct);
+        if (!TryGetUserId(out _))
+            return Unauthorized();
 
-        if (result == null)
-            return NotFound();
+        try
+        {
+            var result = await _service.DownloadAsync(id, ct);
 
-        Response.Headers["X-Content-Type-Options"] = "nosniff";
+            if (result == null)
+                return NotFound();
 
-        return File(
-            result.Value.Stream,
-            result.Value.ContentType,
-            result.Value.FileName);
+            Response.Headers["X-Content-Type-Options"] = "nosniff";
+
+            return File(
+                result.Value.Stream,
+                result.Value.ContentType,
+                result.Value.FileName);
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
     }
 
     /// <summary>Deletes the specified document when its lifecycle rules allow it.</summary>
     [HttpDelete("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Documents.Delete)]
     public async Task<IActionResult> Delete(
         Guid id,
         CancellationToken ct)
     {
-        var result = await _service.DeleteAsync(id, GetUserId(), ct);
+        if (!TryGetUserId(out var userId))
+            return Unauthorized();
 
-        return result ? NoContent() : NotFound();
+        try
+        {
+            var result = await _service.DeleteAsync(id, userId, ct);
+            return result ? NoContent() : NotFound();
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
     }
 
     /// <summary>Links the document to a supported business record.</summary>
     [HttpPost("{id:guid}/associations")]
+    [Authorize(Policy = PermissionConstants.Documents.Associate)]
     public async Task<IActionResult> AddAssociation(
         Guid id,
         CreateDocumentAssociationDto dto,
         CancellationToken ct)
     {
-        var result = await _service.AddAssociationAsync(id, dto, ct);
+        if (!TryGetUserId(out _))
+            return Unauthorized();
 
-        return result == null
-            ? NotFound()
-            : CreatedAtAction(nameof(GetById), new { id }, result);
+        try
+        {
+            var result = await _service.AddAssociationAsync(id, dto, ct);
+
+            return result == null
+                ? NotFound()
+                : CreatedAtAction(nameof(GetById), new { id }, result);
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
+        catch (KeyNotFoundException ex)
+        {
+            return NotFound(ex.Message);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     /// <summary>Removes a document link from the specified business record.</summary>
     [HttpDelete("{id:guid}/associations/{associationId:guid}")]
+    [Authorize(Policy = PermissionConstants.Documents.Associate)]
     public async Task<IActionResult> RemoveAssociation(
         Guid id,
         Guid associationId,
         CancellationToken ct)
     {
-        var result = await _service.RemoveAssociationAsync(
-            id, associationId, ct);
+        if (!TryGetUserId(out _))
+            return Unauthorized();
 
-        return result ? NoContent() : NotFound();
+        try
+        {
+            var result = await _service.RemoveAssociationAsync(
+                id, associationId, ct);
+
+            return result ? NoContent() : NotFound();
+        }
+        catch (ForbiddenAccessException)
+        {
+            return Forbid();
+        }
     }
 
-    private Guid GetUserId()
+    private bool TryGetUserId(out Guid userId)
     {
         var value = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (!Guid.TryParse(value, out var id))
-            throw new UnauthorizedAccessException();
-
-        return id;
+        return Guid.TryParse(value, out userId);
     }
 }

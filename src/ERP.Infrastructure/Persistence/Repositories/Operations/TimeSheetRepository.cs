@@ -91,4 +91,14 @@ public class TimeSheetRepository
                 t.Id == taskId &&
                 t.AssigneeId == employeeId, ct);
     }
+
+    public async Task<Guid?> GetTaskAssignmentManagerIdAsync(
+        Guid taskId,
+        CancellationToken ct = default)
+    {
+        return await _context.TaskItems
+            .Where(t => t.Id == taskId)
+            .Select(t => t.Assignment.ManagerId)
+            .FirstOrDefaultAsync(ct);
+    }
 }

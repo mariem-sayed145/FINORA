@@ -1,4 +1,4 @@
-﻿using System.Security.Claims;
+using System.Security.Claims;
 
 namespace ERP.Application.Abstractions.Identity;
 
@@ -9,7 +9,8 @@ public interface IJwtTokenService
         string email,
         Guid? employeeId,
         IEnumerable<string> roles,
-        IEnumerable<string> permissions);
+        IEnumerable<string> permissions,
+        bool mustChangePassword = false);
 
     (string Token, string TokenHash, DateTime ExpiresAt) GenerateRefreshToken();
 

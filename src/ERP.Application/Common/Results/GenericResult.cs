@@ -10,7 +10,7 @@ public class GenericResult<T> : Result
         Data = data;
     }
 
-    public static GenericResult<T> Success(T data)
+    public new static GenericResult<T> Success(T data)
         => new(isSuccess: true, data: data, error: null);
 
     public new static GenericResult<T> Failure(string error)

@@ -1,3 +1,4 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Results;
@@ -23,12 +24,18 @@ public class ReportServices : IReportServices
     private readonly IReportRepository _reports;
     private readonly IDashboardRepository _dashboard;
     private readonly TimeProvider _timeProvider;
+    private readonly ICurrentUser? _currentUser;
 
-    public ReportServices(IReportRepository reports, IDashboardRepository dashboard, TimeProvider timeProvider)
+    public ReportServices(
+        IReportRepository reports,
+        IDashboardRepository dashboard,
+        TimeProvider timeProvider,
+        ICurrentUser? currentUser = null)
     {
         _reports = reports;
         _dashboard = dashboard;
         _timeProvider = timeProvider;
+        _currentUser = currentUser;
     }
 
     private enum RevenueGroupBy { Client, Service, Contract, Month }
@@ -372,24 +379,48 @@ public class ReportServices : IReportServices
         GetOperationalKpisQueryDto query,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUser is not { IsAuthenticated: true })
+            return GenericResult<OperationalKpisReportDto>.Failure(ReportErrors.Forbidden);
+
+        var isOversight =
+            _currentUser.IsInRole(RoleConstants.Admin) ||
+            _currentUser.IsInRole(RoleConstants.Management);
+
+        Guid? effectiveManagerId;
+        if (isOversight)
+        {
+            effectiveManagerId = query.ManagerId;
+        }
+        else
+        {
+            if (!_currentUser.IsInRole(RoleConstants.Manager) || !_currentUser.EmployeeId.HasValue)
+                return GenericResult<OperationalKpisReportDto>.Failure(ReportErrors.Forbidden);
+
+            if (query.ManagerId.HasValue && query.ManagerId.Value != _currentUser.EmployeeId.Value)
+                return GenericResult<OperationalKpisReportDto>.Failure(ReportErrors.Forbidden);
+
+            effectiveManagerId = _currentUser.EmployeeId.Value;
+        }
+
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
         var (from, to, periodError) = ResolvePeriod(query.From, query.To, DateOnly.FromDateTime(nowUtc), required: false);
         if (periodError is not null)
             return GenericResult<OperationalKpisReportDto>.Failure(periodError);
 
-        if (query.ManagerId is { } managerId && !await _dashboard.EmployeeExistsAsync(managerId, cancellationToken))
+        if (effectiveManagerId is { } managerId && !await _dashboard.EmployeeExistsAsync(managerId, cancellationToken))
             return GenericResult<OperationalKpisReportDto>.Failure(ReportErrors.EmployeeNotFound);
 
-        if (query.EmployeeId is { } employeeId && !await _dashboard.EmployeeExistsAsync(employeeId, cancellationToken))
+        // Only verify global employee existence for oversight roles to avoid cross-team ID existence oracles for managers.
+        if (isOversight && query.EmployeeId is { } employeeId && !await _dashboard.EmployeeExistsAsync(employeeId, cancellationToken))
             return GenericResult<OperationalKpisReportDto>.Failure(ReportErrors.EmployeeNotFound);
 
         // Company-wide figures come from the very same query as the management dashboard (AC-17).
-        var snapshot = query.ManagerId is null && query.EmployeeId is null
+        var snapshot = effectiveManagerId is null && query.EmployeeId is null
             ? await _dashboard.GetOperationalSnapshotAsync(from, to, nowUtc, cancellationToken)
-            : await _reports.GetOperationalSnapshotAsync(from, to, nowUtc, query.ManagerId, query.EmployeeId, cancellationToken);
+            : await _reports.GetOperationalSnapshotAsync(from, to, nowUtc, effectiveManagerId, query.EmployeeId, cancellationToken);
 
-        var workload = await _reports.GetWorkloadAsync(query.ManagerId, query.EmployeeId, nowUtc, cancellationToken);
+        var workload = await _reports.GetWorkloadAsync(effectiveManagerId, query.EmployeeId, nowUtc, cancellationToken);
 
         var completionRate = ToPercentage(snapshot.CompletedTasksDueInPeriod, snapshot.TasksDueInPeriod);
         var onTimeRate = ToPercentage(snapshot.CompletedOnTimeTasksDueInPeriod, snapshot.CompletedTasksDueInPeriod);
@@ -421,7 +452,7 @@ public class ReportServices : IReportServices
             {
                 ["from"] = from,
                 ["to"] = to,
-                ["managerId"] = query.ManagerId,
+                ["managerId"] = effectiveManagerId,
                 ["employeeId"] = query.EmployeeId
             })
         };

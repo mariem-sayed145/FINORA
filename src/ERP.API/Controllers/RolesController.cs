@@ -1,4 +1,5 @@
-﻿using ERP.Application.DTOs.Identity;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.DTOs.Identity;
 using ERP.Application.Services.Interfaces.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,7 @@ public class RolesController : ControllerBase
 
     /// <summary>Returns the available roles for user and permission management.</summary>
     [HttpGet]
-    [Authorize(Policy = "Identity.Roles.Read")]
+    [Authorize(Policy = PermissionConstants.Identity.RolesRead)]
     public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
         var result = await _roleService.GetAllAsync(cancellationToken);
@@ -29,7 +30,7 @@ public class RolesController : ControllerBase
 
     /// <summary>Returns one role by its identifier.</summary>
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "Identity.Roles.Read")]
+    [Authorize(Policy = PermissionConstants.Identity.RolesRead)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _roleService.GetByIdAsync(id, cancellationToken);
@@ -38,7 +39,7 @@ public class RolesController : ControllerBase
 
     /// <summary>Creates a role from the supplied request.</summary>
     [HttpPost]
-    [Authorize(Policy = "Identity.Roles.Manage")]
+    [Authorize(Policy = PermissionConstants.Identity.RolesManage)]
     public async Task<IActionResult> Create(
         [FromBody] CreateRoleRequestDto request,
         CancellationToken cancellationToken)
@@ -52,7 +53,7 @@ public class RolesController : ControllerBase
 
     /// <summary>Updates the specified role.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "Identity.Roles.Manage")]
+    [Authorize(Policy = PermissionConstants.Identity.RolesManage)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateRoleRequestDto request,
@@ -64,7 +65,7 @@ public class RolesController : ControllerBase
 
     /// <summary>Replaces the complete permission set assigned to the specified role.</summary>
     [HttpPut("{id:guid}/permissions")]
-    [Authorize(Policy = "Identity.Permissions.Assign")]
+    [Authorize(Policy = PermissionConstants.Identity.PermissionsAssign)]
     public async Task<IActionResult> ReplacePermissions(
         Guid id,
         [FromBody] AssignPermissionsRequestDto request,

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using ERP.Application.Abstractions.Identity;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -21,12 +22,12 @@ public static class HealthCheckExtensions
                 context.Response.ContentType = "text/plain";
                 return context.Response.WriteAsync("Ok");
             }
-        });
+        }).AllowAnonymous();
 
         app.MapHealthChecks("/health/ready", new HealthCheckOptions
         {
             Predicate = check => check.Tags.Contains("ready")
-        });
+        }).AllowAnonymous();
 
         app.MapHealthChecks("/health", new HealthCheckOptions
         {
@@ -37,7 +38,7 @@ public static class HealthCheckExtensions
                 [HealthStatus.Unhealthy] = StatusCodes.Status503ServiceUnavailable
             },
             ResponseWriter = WriteJsonResponse
-        });
+        }).RequireAuthorization(PermissionConstants.System.HealthRead);
 
         return app;
     }

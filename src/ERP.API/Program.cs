@@ -1,10 +1,12 @@
+using System.Text;
+using ERP.API.Authorization;
 using ERP.API.Extensions;
 using ERP.Application;
 using ERP.Infrastructure;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Seeding;
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +25,7 @@ builder.Services.AddAuthentication(options =>
 {
     options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+    options.DefaultScheme = JwtBearerDefaults.AuthenticationScheme;
 })
 .AddJwtBearer(options =>
 {
@@ -39,31 +42,14 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
-builder.Services.AddAuthorization();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
 builder.Services.AddAuthorization(options =>
 {
-    // Identity - Users
-    options.AddPolicy("Identity.Users.Read", p => p.RequireClaim("permission", "Identity.Users.Read"));
-    options.AddPolicy("Identity.Users.Create", p => p.RequireClaim("permission", "Identity.Users.Create"));
-    options.AddPolicy("Identity.Users.Update", p => p.RequireClaim("permission", "Identity.Users.Update"));
-    options.AddPolicy("Identity.Users.Deactivate", p => p.RequireClaim("permission", "Identity.Users.Deactivate"));
-
-    // Identity - Roles
-    options.AddPolicy("Identity.Roles.Read", p => p.RequireClaim("permission", "Identity.Roles.Read"));
-    options.AddPolicy("Identity.Roles.Manage", p => p.RequireClaim("permission", "Identity.Roles.Manage"));
-
-    // Identity - Permissions
-    options.AddPolicy("Identity.Permissions.Read", p => p.RequireClaim("permission", "Identity.Permissions.Read"));
-    options.AddPolicy("Identity.Permissions.Assign", p => p.RequireClaim("permission", "Identity.Permissions.Assign"));
-
-    options.AddPolicy("Organization.Departments.Read", p => p.RequireClaim("permission", "Organization.Departments.Read"));
-    options.AddPolicy("Organization.Departments.Create", p => p.RequireClaim("permission", "Organization.Departments.Create"));
-    options.AddPolicy("Organization.Departments.Update", p => p.RequireClaim("permission", "Organization.Departments.Update"));
-    options.AddPolicy("Organization.Employees.Read", p => p.RequireClaim("permission", "Organization.Employees.Read"));
-    options.AddPolicy("Organization.Employees.Create", p => p.RequireClaim("permission", "Organization.Employees.Create"));
-    options.AddPolicy("Organization.Employees.Update", p => p.RequireClaim("permission", "Organization.Employees.Update"));
-    options.AddPolicy("Organization.Employees.Activate", p => p.RequireClaim("permission", "Organization.Employees.Activate"));
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .Build();
 });
 
 var app = builder.Build();
@@ -89,14 +75,13 @@ if (app.Environment.IsDevelopment())
     });
 }
 
-app.UseAuthentication();
-app.UseAuthorization();
 app.UseHttpsRedirection();
 
+app.UseAuthentication();
+app.UseMiddleware<AccountEnforcementMiddleware>();
 app.UseAuthorization();
 
 app.MapAppHealthChecks();
-
 app.MapControllers();
 
-await app.RunAsync();
+app.Run();

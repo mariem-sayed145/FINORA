@@ -30,4 +30,8 @@ public interface ITimeSheetRepository : IGenericRepository<Timesheet>
         Guid taskId,
         Guid employeeId,
         CancellationToken ct = default);
+
+    Task<Guid?> GetTaskAssignmentManagerIdAsync(
+        Guid taskId,
+        CancellationToken ct = default);
 }

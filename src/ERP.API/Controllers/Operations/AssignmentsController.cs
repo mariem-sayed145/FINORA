@@ -1,8 +1,10 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Operations;
 using ERP.Application.Services.Interfaces.Operations;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Operations;
@@ -10,6 +12,7 @@ namespace ERP.API.Controllers.Operations;
 /// <summary>Manages service delivery assignments, managers, progress, and lifecycle transitions.</summary>
 [ApiController]
 [Route("api/v1/assignments")]
+[Authorize]
 public sealed class AssignmentsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -30,6 +33,7 @@ public sealed class AssignmentsController : ControllerBase
     // E083
     /// <summary>Lists assignment records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsRead)]
     public async Task<ActionResult<PaginatedList<AssignmentDto>>> GetAll(
         [FromQuery] GetAssignmentsQueryDto query,
         CancellationToken cancellationToken)
@@ -46,6 +50,7 @@ public sealed class AssignmentsController : ControllerBase
     // E084
     /// <summary>Creates an assignment from the supplied request.</summary>
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsCreate)]
     public async Task<ActionResult<AssignmentDto>> Create(
         [FromBody] CreateAssignmentDto dto,
         CancellationToken cancellationToken)
@@ -65,6 +70,7 @@ public sealed class AssignmentsController : ControllerBase
     // E085
     /// <summary>Returns one assignment by its identifier.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsRead)]
     public async Task<ActionResult<AssignmentDto>> GetById(
         Guid id,
         CancellationToken cancellationToken)
@@ -78,6 +84,7 @@ public sealed class AssignmentsController : ControllerBase
     // E086
     /// <summary>Assigns or changes the manager responsible for the assignment.</summary>
     [HttpPost("{id:guid}/assign-manager")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsAssignManager)]
     public async Task<ActionResult<AssignmentDto>> AssignManager(
         Guid id,
         [FromBody] AssignManagerDto dto,
@@ -92,6 +99,7 @@ public sealed class AssignmentsController : ControllerBase
     // E087
     /// <summary>Places the assignment on hold.</summary>
     [HttpPost("{id:guid}/hold")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
     public async Task<ActionResult<AssignmentDto>> Hold(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -106,6 +114,7 @@ public sealed class AssignmentsController : ControllerBase
     // E088
     /// <summary>Resumes an assignment that is on hold.</summary>
     [HttpPost("{id:guid}/resume")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
     public async Task<ActionResult<AssignmentDto>> Resume(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -120,6 +129,7 @@ public sealed class AssignmentsController : ControllerBase
     // E089
     /// <summary>Cancels the assignment when its lifecycle rules allow it.</summary>
     [HttpPost("{id:guid}/cancel")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsManageLifecycle)]
     public async Task<ActionResult<AssignmentDto>> Cancel(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -134,6 +144,7 @@ public sealed class AssignmentsController : ControllerBase
     // E090
     /// <summary>Completes the assignment when its tasks satisfy the completion rules.</summary>
     [HttpPost("{id:guid}/complete")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsComplete)]
     public async Task<ActionResult<AssignmentDto>> Complete(
         Guid id,
         [FromBody] VersionRequestDto dto,
@@ -148,6 +159,7 @@ public sealed class AssignmentsController : ControllerBase
     // E091
     /// <summary>Returns task completion progress for the specified assignment.</summary>
     [HttpGet("{id:guid}/progress")]
+    [Authorize(Policy = PermissionConstants.Operations.AssignmentsRead)]
     public async Task<ActionResult<AssignmentProgressDto>> GetProgress(
         Guid id,
         CancellationToken cancellationToken)
@@ -165,6 +177,9 @@ public sealed class AssignmentsController : ControllerBase
     {
         return error switch
         {
+            AssignmentErrors.Forbidden =>
+                StatusCode(StatusCodes.Status403Forbidden, new { error }),
+
             AssignmentErrors.NotFound =>
                 NotFound(new { error }),
 
@@ -225,6 +240,8 @@ public sealed class AssignmentsController : ControllerBase
     {
         return error switch
         {
+            AssignmentErrors.Forbidden => StatusCode(StatusCodes.Status403Forbidden, new { error }),
+
             AssignmentErrors.NotFound => NotFound(new { error }),
 
             AssignmentErrors.ContractNotFound or

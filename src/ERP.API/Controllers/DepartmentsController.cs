@@ -1,4 +1,5 @@
-﻿using ERP.Application.DTOs.Organization;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.DTOs.Organization;
 using ERP.Application.Services.Interfaces.Organization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,7 @@ public class DepartmentsController : ControllerBase
 
     /// <summary>Lists department records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
-    [Authorize(Policy = "Organization.Departments.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetAll(
         [FromQuery] GetDepartmentsQueryDto query,
         CancellationToken cancellationToken)
@@ -31,7 +32,7 @@ public class DepartmentsController : ControllerBase
 
     /// <summary>Returns the nested department hierarchy.</summary>
     [HttpGet("hierarchy")]
-    [Authorize(Policy = "Organization.Departments.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetHierarchy(CancellationToken cancellationToken)
     {
         var result = await _departmentService.GetHierarchyAsync(cancellationToken);
@@ -40,7 +41,7 @@ public class DepartmentsController : ControllerBase
 
     /// <summary>Returns one department by its identifier.</summary>
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "Organization.Departments.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _departmentService.GetByIdAsync(id, cancellationToken);
@@ -49,7 +50,7 @@ public class DepartmentsController : ControllerBase
 
     /// <summary>Creates a department from the supplied request.</summary>
     [HttpPost]
-    [Authorize(Policy = "Organization.Departments.Create")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsCreate)]
     public async Task<IActionResult> Create(
         [FromBody] CreateDepartmentRequestDto request,
         CancellationToken cancellationToken)
@@ -63,7 +64,7 @@ public class DepartmentsController : ControllerBase
 
     /// <summary>Updates the specified department.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "Organization.Departments.Update")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsUpdate)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateDepartmentRequestDto request,
@@ -74,7 +75,7 @@ public class DepartmentsController : ControllerBase
     }
     /// <summary>Deactivates the specified department.</summary>
     [HttpPost("{id:guid}/deactivate")]
-    [Authorize(Policy = "Organization.Departments.Update")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsActivate)]
     public async Task<IActionResult> Deactivate(
     Guid id,
     CancellationToken cancellationToken)
@@ -87,7 +88,7 @@ public class DepartmentsController : ControllerBase
     }
     /// <summary>Activates the specified department.</summary>
     [HttpPost("{id:guid}/activate")]
-    [Authorize(Policy = "Organization.Departments.Update")]
+    [Authorize(Policy = PermissionConstants.Organization.DepartmentsActivate)]
     public async Task<IActionResult> Activate(
     Guid id,
     CancellationToken cancellationToken)

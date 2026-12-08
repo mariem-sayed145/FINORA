@@ -1,8 +1,10 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Services;
 using ERP.Application.Services.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Services;
@@ -10,6 +12,7 @@ namespace ERP.API.Controllers.Services;
 /// <summary>Manages contracts, contract lifecycle transitions, and change history.</summary>
 [ApiController]
 [Route("api/v1/contracts")]
+[Authorize]
 public sealed class ContractsController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -21,6 +24,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Lists contract records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Services.ContractsRead)]
     public async Task<ActionResult<PaginatedList<ContractDto>>> GetAll(
         [FromQuery] GetContractsQueryDto query,
         CancellationToken cancellationToken)
@@ -34,6 +38,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Creates a contract from the supplied request.</summary>
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Services.ContractsCreate)]
     public async Task<ActionResult<ContractDto>> Create(
         [FromBody] CreateContractDto dto,
         CancellationToken cancellationToken)
@@ -47,6 +52,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Returns one contract by its identifier.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsRead)]
     public async Task<ActionResult<ContractDto>> GetById(
         Guid id,
         CancellationToken cancellationToken) =>
@@ -54,6 +60,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Updates the specified contract.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsUpdate)]
     public async Task<ActionResult<ContractDto>> Update(
         Guid id,
         [FromBody] UpdateContractDto dto,
@@ -62,6 +69,7 @@ public sealed class ContractsController : ControllerBase
     
     /// <summary>Activates the specified contract.</summary>
     [HttpPost("{id:guid}/activate")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsActivate)]
     public async Task<ActionResult<ContractDto>> Activate(
         Guid id,
         [FromBody] ContractVersionDto request,
@@ -77,6 +85,7 @@ public sealed class ContractsController : ControllerBase
     
     /// <summary>Suspends an active contract using the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/suspend")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsSuspend)]
     public async Task<ActionResult<ContractDto>> Suspend(
         Guid id,
         [FromBody] ChangeContractStatusDto request,
@@ -86,6 +95,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Resumes a suspended contract using the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/resume")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsSuspend)]
     public async Task<ActionResult<ContractDto>> Resume(
         Guid id,
         [FromBody] ChangeContractStatusDto request,
@@ -95,6 +105,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Completes an active contract when its lifecycle rules allow completion.</summary>
     [HttpPost("{id:guid}/complete")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsComplete)]
     public async Task<ActionResult<ContractDto>> Complete(
         Guid id,
         [FromBody] ChangeContractStatusDto request,
@@ -104,6 +115,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Terminates the contract with a reason using the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/terminate")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsTerminate)]
     public async Task<ActionResult<ContractDto>> Terminate(
         Guid id,
         [FromBody] TerminateContractDto request,
@@ -113,6 +125,7 @@ public sealed class ContractsController : ControllerBase
 
     /// <summary>Returns the lifecycle change history for the specified contract.</summary>
     [HttpGet("{id:guid}/history")]
+    [Authorize(Policy = PermissionConstants.Services.ContractsRead)]
     public async Task<ActionResult<PaginatedList<ContractChangeDto>>> GetHistory(
         Guid id,
         [FromQuery] GetContractHistoryQueryDto query,

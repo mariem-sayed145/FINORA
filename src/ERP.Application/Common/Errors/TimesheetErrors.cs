@@ -29,4 +29,7 @@ public static class TimesheetErrors
 
     public const string InvalidPagination = "Timesheet.InvalidPagination";
     public const string InvalidSort = "Timesheet.InvalidSort";
+
+    public const string Forbidden = "Timesheet.Forbidden";
+    public const string CannotSelfReview = "Timesheet.CannotSelfReview";
 }

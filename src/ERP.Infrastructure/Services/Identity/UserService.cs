@@ -1,11 +1,18 @@
-﻿using ERP.Application.Common.Models;
+using System.Data;
+using System.Text.Json;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Identity;
+using ERP.Application.Repositories.Audit;
+using ERP.Application.Repositories.Identity;
 using ERP.Application.Services.Interfaces.Identity;
+using ERP.Domain.Entities.Audit;
 using ERP.Infrastructure.Identity;
 using ERP.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 
 namespace ERP.Infrastructure.Services.Identity;
 
@@ -14,15 +21,27 @@ public class UserService : IUserService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly FinoraDbContext _context;
+    private readonly IRefreshTokenRepository? _refreshTokenRepository;
+    private readonly IUserSecurityCache? _securityCache;
+    private readonly IAuditLogRepository? _auditLogRepository;
+    private readonly ICurrentUser? _currentUser;
 
     public UserService(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
-        FinoraDbContext context)
+        FinoraDbContext context,
+        IRefreshTokenRepository? refreshTokenRepository = null,
+        IUserSecurityCache? securityCache = null,
+        IAuditLogRepository? auditLogRepository = null,
+        ICurrentUser? currentUser = null)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _context = context;
+        _refreshTokenRepository = refreshTokenRepository;
+        _securityCache = securityCache;
+        _auditLogRepository = auditLogRepository;
+        _currentUser = currentUser;
     }
 
     public async Task<PaginatedList<UserDto>> GetAllAsync(
@@ -128,17 +147,16 @@ public class UserService : IUserService
         if (existing is not null)
             return GenericResult<UserDto>.Failure("Email already exists");
 
-        // 1) تحقق من الـ Roles أولًا
-        var requestedRoles = request.Roles?
-            .Where(r => !string.IsNullOrWhiteSpace(r))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList() ?? new List<string>();
+        if (request.Roles is null || request.Roles.Count != 1 || string.IsNullOrWhiteSpace(request.Roles[0]))
+            return GenericResult<UserDto>.Failure("Exactly one role must be assigned to a user");
 
-        foreach (var roleName in requestedRoles)
-        {
-            if (!await _roleManager.RoleExistsAsync(roleName))
-                return GenericResult<UserDto>.Failure($"Role '{roleName}' not found");
-        }
+        var requestedRoleName = request.Roles[0].Trim();
+        var canonicalRoleEntity = await _roleManager.FindByNameAsync(requestedRoleName);
+        if (canonicalRoleEntity is null || canonicalRoleEntity.Name is null)
+            return GenericResult<UserDto>.Failure($"Role '{requestedRoleName}' not found");
+
+        if (!RoleConstants.All.Contains(canonicalRoleEntity.Name, StringComparer.OrdinalIgnoreCase))
+            return GenericResult<UserDto>.Failure($"Role '{canonicalRoleEntity.Name}' is not an approved system role");
 
         // 2) تحقق من Employee
         if (request.EmployeeId.HasValue)
@@ -163,7 +181,7 @@ public class UserService : IUserService
                 return GenericResult<UserDto>.Failure("Employee already has a user account");
         }
 
-        // 3) إنشاء المستخدم بعد نجاح التحقق
+        // 3) Create account with temporary password requiring change on first login
         var user = new ApplicationUser
         {
             Id = Guid.NewGuid(),
@@ -172,6 +190,8 @@ public class UserService : IUserService
             EmailConfirmed = true,
             EmployeeId = request.EmployeeId,
             Status = "Active",
+            MustChangePassword = true,
+            LockoutEnabled = true,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -180,20 +200,20 @@ public class UserService : IUserService
             return GenericResult<UserDto>.Failure(
                 string.Join(", ", createResult.Errors.Select(e => e.Description)));
 
-        if (requestedRoles.Count > 0)
+        var roleResult = await _userManager.AddToRoleAsync(user, canonicalRoleEntity.Name);
+        if (!roleResult.Succeeded)
         {
-            var roleResult = await _userManager.AddToRolesAsync(user, requestedRoles);
-            if (!roleResult.Succeeded)
-            {
-                // rollback بسيط: احذف المستخدم لو إضافة الأدوار فشلت
-                await _userManager.DeleteAsync(user);
-                return GenericResult<UserDto>.Failure(
-                    string.Join(", ", roleResult.Errors.Select(e => e.Description)));
-            }
+            await _userManager.DeleteAsync(user);
+            return GenericResult<UserDto>.Failure(
+                string.Join(", ", roleResult.Errors.Select(e => e.Description)));
         }
 
         var roles = await _userManager.GetRolesAsync(user);
         await _context.Entry(user).Reference(u => u.Employee).LoadAsync(cancellationToken);
+
+        await TryWriteAuditAsync("UserCreated", user.Id.ToString(), null,
+            new { user.Email, user.EmployeeId, role = roles.FirstOrDefault(), user.MustChangePassword }, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
 
         return GenericResult<UserDto>.Success(MapUser(user, roles));
     }
@@ -252,21 +272,78 @@ public class UserService : IUserService
             user.EmployeeId = request.EmployeeId;
         }
 
+        await using var tx = await BeginSerializableTransactionAsync(cancellationToken);
+
+        var oldStatus = user.Status;
+        string? validatedTargetStatus = null;
+        var statusDeactivated = false;
         if (!string.IsNullOrWhiteSpace(request.Status))
         {
             var allowed = new[] { "Active", "Inactive", "Locked" };
             if (!allowed.Contains(request.Status, StringComparer.OrdinalIgnoreCase))
+            {
+                if (tx is not null)
+                    await tx.RollbackAsync(cancellationToken);
                 return GenericResult<UserDto>.Failure("Status must be Active, Inactive, or Locked");
+            }
 
-            user.Status = request.Status;
+            validatedTargetStatus = allowed.First(a => string.Equals(a, request.Status, StringComparison.OrdinalIgnoreCase));
+            statusDeactivated = !string.Equals(validatedTargetStatus, "Active", StringComparison.OrdinalIgnoreCase);
+
+            if (statusDeactivated && string.Equals(oldStatus, "Active", StringComparison.OrdinalIgnoreCase))
+            {
+                var rolesForAdminCheck = await _userManager.GetRolesAsync(user);
+                if (rolesForAdminCheck.Contains(RoleConstants.Admin, StringComparer.OrdinalIgnoreCase) &&
+                    !await HasOtherActiveAdminAsync(id, cancellationToken))
+                {
+                    if (tx is not null)
+                        await tx.RollbackAsync(cancellationToken);
+
+                    return GenericResult<UserDto>.Failure("Cannot deactivate or lock the last active Admin");
+                }
+            }
+
+            user.Status = validatedTargetStatus;
+            if (string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase))
+            {
+                user.LockoutEnd = null;
+                user.AccessFailedCount = 0;
+            }
         }
 
         user.ModifiedAt = DateTime.UtcNow;
 
         var updateResult = await _userManager.UpdateAsync(user);
         if (!updateResult.Succeeded)
+        {
+            if (tx is not null)
+                await tx.RollbackAsync(cancellationToken);
+
             return GenericResult<UserDto>.Failure(
                 string.Join(", ", updateResult.Errors.Select(e => e.Description)));
+        }
+
+        if (statusDeactivated && _refreshTokenRepository is not null)
+            await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, cancellationToken);
+
+        if (!string.Equals(oldStatus, user.Status, StringComparison.OrdinalIgnoreCase))
+        {
+            var auditAction = user.Status switch
+            {
+                "Inactive" => "UserDeactivated",
+                "Locked" => "UserLocked",
+                _ => "UserUpdated"
+            };
+            await TryWriteAuditAsync(auditAction, user.Id.ToString(),
+                new { Status = oldStatus }, new { Status = user.Status }, cancellationToken);
+        }
+
+        await PersistChangesAsync(cancellationToken);
+
+        if (tx is not null)
+            await tx.CommitAsync(cancellationToken);
+
+        _securityCache?.InvalidateUser(user.Id);
 
         var roles = await _userManager.GetRolesAsync(user);
 
@@ -293,15 +370,9 @@ public class UserService : IUserService
 
        
         var roles = await _userManager.GetRolesAsync(user);
-        if (roles.Contains("Admin", StringComparer.OrdinalIgnoreCase))
+        if (roles.Contains(RoleConstants.Admin, StringComparer.OrdinalIgnoreCase))
         {
-            var adminUsers = await _userManager.GetUsersInRoleAsync("Admin");
-            var activeAdmins = adminUsers.Count(u =>
-                !u.IsDeleted &&
-                string.Equals(u.Status, "Active", StringComparison.OrdinalIgnoreCase) &&
-                u.Id != id);
-
-            if (activeAdmins == 0)
+            if (!await HasOtherActiveAdminAsync(id, cancellationToken))
                 return Result.Failure("Cannot deactivate the last active Admin");
         }
 
@@ -312,6 +383,14 @@ public class UserService : IUserService
         if (!result.Succeeded)
             return Result.Failure(string.Join(", ", result.Errors.Select(e => e.Description)));
 
+        if (_refreshTokenRepository is not null)
+            await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, cancellationToken);
+
+        await TryWriteAuditAsync("UserDeactivated", user.Id.ToString(),
+            new { Status = "Active" }, new { Status = "Inactive" }, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        _securityCache?.InvalidateUser(user.Id);
+
         return Result.Success;
     }
 
@@ -321,15 +400,24 @@ public class UserService : IUserService
         if (user is null || user.IsDeleted)
             return Result.Failure("User not found");
 
-        if (string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase)
+            && !(user.LockoutEnd > DateTimeOffset.UtcNow))
             return Result.Failure("User is already active");
 
+        var oldStatus = user.Status;
         user.Status = "Active";
+        user.LockoutEnd = null;
+        user.AccessFailedCount = 0;
         user.ModifiedAt = DateTime.UtcNow;
 
         var result = await _userManager.UpdateAsync(user);
         if (!result.Succeeded)
             return Result.Failure(string.Join(", ", result.Errors.Select(e => e.Description)));
+
+        await TryWriteAuditAsync("UserActivated", user.Id.ToString(),
+            new { Status = oldStatus }, new { Status = "Active" }, cancellationToken);
+        await _context.SaveChangesAsync(cancellationToken);
+        _securityCache?.InvalidateUser(user.Id);
 
         return Result.Success;
     }
@@ -346,49 +434,137 @@ public class UserService : IUserService
         if (user is null)
             return GenericResult<UserDto>.Failure("User not found");
 
-        var requestedRoles = request.Roles?
-            .Where(r => !string.IsNullOrWhiteSpace(r))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList() ?? new List<string>();
+        if (request.Roles is null || request.Roles.Count != 1 || string.IsNullOrWhiteSpace(request.Roles[0]))
+            return GenericResult<UserDto>.Failure("Exactly one role must be assigned to a user");
 
-        if (requestedRoles.Count == 0)
-            return GenericResult<UserDto>.Failure("At least one role is required");
+        var targetRoleName = request.Roles[0].Trim();
+        var targetRole = await _roleManager.FindByNameAsync(targetRoleName);
+        if (targetRole is null || targetRole.Name is null)
+            return GenericResult<UserDto>.Failure($"Role '{targetRoleName}' not found");
 
-        foreach (var roleName in requestedRoles)
+        if (!RoleConstants.All.Contains(targetRole.Name, StringComparer.OrdinalIgnoreCase))
+            return GenericResult<UserDto>.Failure($"Role '{targetRole.Name}' is not an approved system role");
+
+        await using var tx = await BeginSerializableTransactionAsync(cancellationToken);
+
+        var currentRoles = (await _userManager.GetRolesAsync(user)).ToList();
+        var isCurrentlyAdmin = currentRoles.Contains(RoleConstants.Admin, StringComparer.OrdinalIgnoreCase);
+        var willRemainAdmin = string.Equals(targetRole.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase);
+
+        if (isCurrentlyAdmin && !willRemainAdmin && !await HasOtherActiveAdminAsync(id, cancellationToken))
         {
-            if (!await _roleManager.RoleExistsAsync(roleName))
-                return GenericResult<UserDto>.Failure($"Role '{roleName}' not found");
+            if (tx is not null)
+                await tx.RollbackAsync(cancellationToken);
+
+            return GenericResult<UserDto>.Failure("Cannot remove Admin role from the last active Admin");
         }
 
-        var currentRoles = await _userManager.GetRolesAsync(user);
-        var isCurrentlyAdmin = currentRoles.Contains("Admin", StringComparer.OrdinalIgnoreCase);
-        var willRemainAdmin = requestedRoles.Contains("Admin", StringComparer.OrdinalIgnoreCase);
-
-        // حماية آخر Admin نشط
-        if (isCurrentlyAdmin && !willRemainAdmin)
+        if (currentRoles.Count > 0)
         {
-            var adminUsers = await _userManager.GetUsersInRoleAsync("Admin");
-            var otherActiveAdmins = adminUsers.Count(u =>
-                !u.IsDeleted &&
-                string.Equals(u.Status, "Active", StringComparison.OrdinalIgnoreCase) &&
-                u.Id != id);
+            var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+            if (!removeResult.Succeeded)
+            {
+                if (tx is not null)
+                    await tx.RollbackAsync(cancellationToken);
 
-            if (otherActiveAdmins == 0)
-                return GenericResult<UserDto>.Failure("Cannot remove Admin role from the last active Admin");
+                return GenericResult<UserDto>.Failure(
+                    string.Join(", ", removeResult.Errors.Select(e => e.Description)));
+            }
         }
 
-        var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
-        if (!removeResult.Succeeded)
-            return GenericResult<UserDto>.Failure(
-                string.Join(", ", removeResult.Errors.Select(e => e.Description)));
+        IdentityResult addResult;
+        try
+        {
+            addResult = await _userManager.AddToRoleAsync(user, targetRole.Name);
+        }
+        catch
+        {
+            if (tx is not null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+            }
+            else if (currentRoles.Count > 0)
+            {
+                await _userManager.AddToRolesAsync(user, currentRoles);
+            }
 
-        var addResult = await _userManager.AddToRolesAsync(user, requestedRoles);
+            throw;
+        }
+
         if (!addResult.Succeeded)
+        {
+            if (tx is not null)
+            {
+                await tx.RollbackAsync(cancellationToken);
+            }
+            else if (currentRoles.Count > 0)
+            {
+                // Compensate on non-relational stores so the user is never left with zero roles.
+                await _userManager.AddToRolesAsync(user, currentRoles);
+            }
+
             return GenericResult<UserDto>.Failure(
                 string.Join(", ", addResult.Errors.Select(e => e.Description)));
+        }
+
+        if (_refreshTokenRepository is not null)
+            await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, cancellationToken);
+
+        await TryWriteAuditAsync("UserRoleChanged", user.Id.ToString(),
+            new { Roles = currentRoles },
+            new { Roles = new[] { targetRole.Name } },
+            cancellationToken);
+        await PersistChangesAsync(cancellationToken);
+
+        if (tx is not null)
+            await tx.CommitAsync(cancellationToken);
+
+        _securityCache?.InvalidateUser(user.Id);
 
         var roles = await _userManager.GetRolesAsync(user);
         return GenericResult<UserDto>.Success(MapUser(user, roles));
+    }
+
+    protected virtual async Task<IDbContextTransaction?> BeginSerializableTransactionAsync(
+        CancellationToken cancellationToken)
+    {
+        return _context.Database.IsRelational()
+            ? await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
+    }
+
+    protected virtual Task PersistChangesAsync(CancellationToken cancellationToken) =>
+        _context.SaveChangesAsync(cancellationToken);
+
+    private async Task<bool> HasOtherActiveAdminAsync(Guid excludedUserId, CancellationToken cancellationToken)
+    {
+        var adminUsers = await _userManager.GetUsersInRoleAsync(RoleConstants.Admin);
+        return adminUsers.Any(u =>
+            !u.IsDeleted &&
+            string.Equals(u.Status, "Active", StringComparison.OrdinalIgnoreCase) &&
+            u.Id != excludedUserId);
+    }
+
+    private async Task TryWriteAuditAsync(
+        string action,
+        string entityId,
+        object? oldValues,
+        object? newValues,
+        CancellationToken cancellationToken)
+    {
+        if (_auditLogRepository is null)
+            return;
+
+        await _auditLogRepository.AddAsync(new AuditLog
+        {
+            ActorId = _currentUser?.UserId,
+            Action = action,
+            EntityType = nameof(ApplicationUser),
+            EntityId = entityId,
+            OldValues = oldValues is null ? null : JsonSerializer.Serialize(oldValues),
+            NewValues = newValues is null ? null : JsonSerializer.Serialize(newValues),
+            OccurredAt = DateTime.UtcNow
+        }, cancellationToken);
     }
 
     public async Task<GenericResult<IReadOnlyList<string>>> GetUserRolesAsync(

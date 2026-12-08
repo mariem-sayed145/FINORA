@@ -1,7 +1,9 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Services;
 using ERP.Application.Services.Interfaces.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Services;
@@ -9,6 +11,7 @@ namespace ERP.API.Controllers.Services;
 /// <summary>Manages services and pricing attached to a contract.</summary>
 [ApiController]
 [Route("api/v1/contracts/{contractId:guid}/services")]
+[Authorize]
 public sealed class ContractServicesController : ControllerBase
 {
     private readonly IServiceContractServices _services;
@@ -17,6 +20,7 @@ public sealed class ContractServicesController : ControllerBase
 
     /// <summary>Lists contracted service records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Services.ContractServicesRead)]
     public async Task<ActionResult<IReadOnlyList<ContractedServiceDto>>> GetAll(
         Guid contractId,
         CancellationToken cancellationToken)
@@ -29,6 +33,7 @@ public sealed class ContractServicesController : ControllerBase
 
     /// <summary>Creates a contracted service from the supplied request.</summary>
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Services.ContractServicesManage)]
     public async Task<ActionResult<ContractedServiceDto>> Create(
         Guid contractId,
         [FromBody] CreateContractedServiceDto dto,
@@ -46,6 +51,7 @@ public sealed class ContractServicesController : ControllerBase
 
     /// <summary>Returns one contracted service by its identifier.</summary>
     [HttpGet("{contractedServiceId:guid}")]
+    [Authorize(Policy = PermissionConstants.Services.ContractServicesRead)]
     public async Task<ActionResult<ContractedServiceDto>> GetById(
         Guid contractId,
         Guid contractedServiceId,
@@ -60,6 +66,7 @@ public sealed class ContractServicesController : ControllerBase
 
     /// <summary>Updates the specified contracted service.</summary>
     [HttpPut("{contractedServiceId:guid}")]
+    [Authorize(Policy = PermissionConstants.Services.ContractServicesManage)]
     public async Task<ActionResult<ContractedServiceDto>> Update(
         Guid contractId,
         Guid contractedServiceId,
@@ -75,6 +82,7 @@ public sealed class ContractServicesController : ControllerBase
 
     /// <summary>Deletes the specified contracted service when its lifecycle rules allow it.</summary>
     [HttpDelete("{contractedServiceId:guid}")]
+    [Authorize(Policy = PermissionConstants.Services.ContractServicesManage)]
     public async Task<IActionResult> Delete(
         Guid contractId,
         Guid contractedServiceId,
@@ -96,6 +104,7 @@ public sealed class ContractServicesController : ControllerBase
 
     /// <summary>Cancels the contracted service with a reason when no open assignments prevent cancellation.</summary>
     [HttpPost("{contractedServiceId:guid}/cancel")]
+    [Authorize(Policy = PermissionConstants.Services.ContractServicesManage)]
     public async Task<ActionResult<ContractedServiceDto>> Cancel(
         Guid contractId,
         Guid contractedServiceId,

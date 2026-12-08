@@ -1,4 +1,5 @@
-﻿using ERP.Application.DTOs.Organization;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.DTOs.Organization;
 using ERP.Application.Services.Interfaces.Organization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -20,7 +21,7 @@ public class EmployeesController : ControllerBase
 
     /// <summary>Lists employee records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
-    [Authorize(Policy = "Organization.Employees.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.EmployeesRead)]
     public async Task<IActionResult> GetAll(
         [FromQuery] GetEmployeesQueryDto query,
         CancellationToken cancellationToken)
@@ -31,7 +32,7 @@ public class EmployeesController : ControllerBase
 
     /// <summary>Returns one employee by its identifier.</summary>
     [HttpGet("{id:guid}")]
-    [Authorize(Policy = "Organization.Employees.Read")]
+    [Authorize(Policy = PermissionConstants.Organization.EmployeesRead)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
     {
         var result = await _employeeService.GetByIdAsync(id, cancellationToken);
@@ -40,7 +41,7 @@ public class EmployeesController : ControllerBase
 
     /// <summary>Creates an employee from the supplied request.</summary>
     [HttpPost]
-    [Authorize(Policy = "Organization.Employees.Create")]
+    [Authorize(Policy = PermissionConstants.Organization.EmployeesCreate)]
     public async Task<IActionResult> Create(
         [FromBody] CreateEmployeeRequestDto request,
         CancellationToken cancellationToken)
@@ -54,7 +55,7 @@ public class EmployeesController : ControllerBase
 
     /// <summary>Updates the specified employee.</summary>
     [HttpPut("{id:guid}")]
-    [Authorize(Policy = "Organization.Employees.Update")]
+    [Authorize(Policy = PermissionConstants.Organization.EmployeesUpdate)]
     public async Task<IActionResult> Update(
         Guid id,
         [FromBody] UpdateEmployeeRequestDto request,
@@ -66,7 +67,7 @@ public class EmployeesController : ControllerBase
 
     /// <summary>Deactivates the specified employee.</summary>
     [HttpPost("{id:guid}/deactivate")]
-    [Authorize(Policy = "Organization.Employees.Activate")]
+    [Authorize(Policy = PermissionConstants.Organization.EmployeesActivate)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
     {
         var result = await _employeeService.DeactivateAsync(id, cancellationToken);
@@ -75,7 +76,7 @@ public class EmployeesController : ControllerBase
 
     /// <summary>Activates the specified employee.</summary>
     [HttpPost("{id:guid}/activate")]
-    [Authorize(Policy = "Organization.Employees.Activate")]
+    [Authorize(Policy = PermissionConstants.Organization.EmployeesActivate)]
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
     {
         var result = await _employeeService.ActivateAsync(id, cancellationToken);

@@ -23,4 +23,5 @@ public static class TaskErrors
     public const string InvalidPagination = "Task.InvalidPagination";
     public const string InvalidSort = "Task.InvalidSort";
     public const string InvalidFilter = "Task.InvalidFilter";
+    public const string Forbidden = "Task.Forbidden";
 }

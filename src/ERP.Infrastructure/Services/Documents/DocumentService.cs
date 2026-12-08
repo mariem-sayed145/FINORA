@@ -1,9 +1,10 @@
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.Common.Exceptions;
 using ERP.Application.DTOs.Documents;
 using ERP.Application.Services.Documents;
 using ERP.Domain.Entities.Documents;
-using ERP.Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
 using ERP.Infrastructure.Persistence.Context;
+using Microsoft.EntityFrameworkCore;
 
 namespace ERP.Infrastructure.Services.Documents;
 
@@ -19,13 +20,16 @@ public sealed class DocumentService : IDocumentService
 
     private readonly FinoraDbContext _context;
     private readonly IFileStorage _storage;
+    private readonly ICurrentUser? _currentUser;
 
     public DocumentService(
         FinoraDbContext context,
-        IFileStorage storage)
+        IFileStorage storage,
+        ICurrentUser? currentUser = null)
     {
         _context = context;
         _storage = storage;
+        _currentUser = currentUser;
     }
 
     public async Task<DocumentDto> UploadAsync(
@@ -40,6 +44,12 @@ public sealed class DocumentService : IDocumentService
         CancellationToken ct = default)
     {
         ValidateFile(fileName, category);
+
+        if (!IsSupportedParentType(entityType))
+            throw new ArgumentException("Unsupported entity type.");
+
+        if (!await CanAccessParentAsync(entityType, entityId, ct))
+            throw new ForbiddenAccessException("You do not have access to upload documents for this resource.");
 
         if (!await ParentExistsAsync(entityType, entityId))
             throw new KeyNotFoundException("Parent entity not found.");
@@ -56,6 +66,7 @@ public sealed class DocumentService : IDocumentService
                 StorageKey = storageKey,
                 Description = description,
                 Category = category,
+                CreatedBy = uploadedBy,
                 IsDeleted = false
             };
 
@@ -90,6 +101,9 @@ public sealed class DocumentService : IDocumentService
             query.EntityId == Guid.Empty)
             throw new ArgumentException(
                 "EntityType and EntityId are required.");
+
+        if (!await CanAccessParentAsync(query.EntityType, query.EntityId, ct))
+            throw new ForbiddenAccessException("You do not have access to documents for this resource.");
 
         var page = Math.Max(1, query.PageNumber);
         var size = Math.Clamp(query.PageSize, 1, 100);
@@ -162,11 +176,21 @@ public sealed class DocumentService : IDocumentService
         return result;
     }
 
-    public Task<DocumentDto?> GetByIdAsync(
+    public async Task<DocumentDto?> GetByIdAsync(
         Guid id,
         CancellationToken ct = default)
     {
-        return MapAsync(id, ct);
+        var document = await _context.Documents
+            .Include(x => x.Links)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
+
+        if (document == null)
+            return null;
+
+        if (!await CanReadDocumentAsync(document, ct))
+            throw new ForbiddenAccessException("You do not have access to view this document.");
+
+        return await MapAsync(id, ct);
     }
 
     public async Task<DocumentDto?> UpdateAsync(
@@ -180,6 +204,9 @@ public sealed class DocumentService : IDocumentService
 
         if (document == null)
             return null;
+
+        if (!await CanModifyDocumentAsync(document, ct))
+            throw new ForbiddenAccessException("You do not have permission to update this document.");
 
         if (!string.IsNullOrWhiteSpace(dto.Name))
             document.FileName = Path.GetFileName(dto.Name);
@@ -200,10 +227,14 @@ public sealed class DocumentService : IDocumentService
         CancellationToken ct = default)
     {
         var document = await _context.Documents
+            .Include(x => x.Links)
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
 
         if (document == null)
             return null;
+
+        if (!await CanReadDocumentAsync(document, ct))
+            throw new ForbiddenAccessException("You do not have access to download this document.");
 
         var stream = await _storage.OpenReadAsync(document.StorageKey, ct);
 
@@ -223,10 +254,14 @@ public sealed class DocumentService : IDocumentService
         CancellationToken ct = default)
     {
         var document = await _context.Documents
+            .Include(x => x.Links)
             .FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted, ct);
 
         if (document == null)
             return false;
+
+        if (!await CanModifyDocumentAsync(document, ct))
+            throw new ForbiddenAccessException("You do not have permission to delete this document.");
 
         document.IsDeleted = true;
         document.DeletedAt = DateTime.UtcNow;
@@ -243,11 +278,21 @@ public sealed class DocumentService : IDocumentService
         CancellationToken ct = default)
     {
         var document = await _context.Documents
+            .Include(x => x.Links)
             .FirstOrDefaultAsync(
                 x => x.Id == documentId && !x.IsDeleted, ct);
 
         if (document == null)
             return null;
+
+        if (!await CanModifyDocumentAsync(document, ct))
+            throw new ForbiddenAccessException("You do not have permission to associate this document.");
+
+        if (!IsSupportedParentType(dto.EntityType))
+            throw new ArgumentException("Unsupported entity type.");
+
+        if (!await CanAccessParentAsync(dto.EntityType, dto.EntityId, ct))
+            throw new ForbiddenAccessException("You do not have access to the target parent entity.");
 
         if (!await ParentExistsAsync(dto.EntityType, dto.EntityId))
             throw new KeyNotFoundException("Parent entity not found.");
@@ -285,21 +330,17 @@ public sealed class DocumentService : IDocumentService
     {
         var document = await _context.Documents
             .Include(x => x.Links)
-            .FirstOrDefaultAsync(
-                x => x.Id == documentId && !x.IsDeleted, ct);
+            .FirstOrDefaultAsync(x => x.Id == documentId && !x.IsDeleted, ct);
 
         if (document == null)
             return false;
 
-        var link = document.Links
-            .FirstOrDefault(x => x.Id == associationId);
+        if (!await CanModifyDocumentAsync(document, ct))
+            throw new ForbiddenAccessException("You do not have permission to remove associations from this document.");
 
+        var link = document.Links.FirstOrDefault(x => x.Id == associationId);
         if (link == null)
             return false;
-
-        if (document.Links.Count <= 1)
-            throw new InvalidOperationException(
-                "Cannot remove the last association. Delete the document instead.");
 
         _context.DocumentLinks.Remove(link);
         await _context.SaveChangesAsync(ct);
@@ -307,24 +348,194 @@ public sealed class DocumentService : IDocumentService
         return true;
     }
 
-    private async Task<bool> ParentExistsAsync(
-    string entityType,
-    Guid entityId)
-    {
-        var entity = _context.Model.GetEntityTypes()
-            .FirstOrDefault(x =>
-                x.ClrType.Name.Equals(
-                    entityType,
-                    StringComparison.OrdinalIgnoreCase));
+    private bool IsPrivilegedOversight() =>
+        _currentUser is { IsAuthenticated: true } &&
+        (_currentUser.IsInRole(RoleConstants.Admin) ||
+         _currentUser.IsInRole(RoleConstants.Management));
 
-        if (entity == null)
+    private async Task<bool> CanReadDocumentAsync(Document document, CancellationToken ct)
+    {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
+        if (IsPrivilegedOversight())
+            return true;
+
+        if (_currentUser.UserId is { } userId && document.CreatedBy == userId)
+            return true;
+
+        foreach (var link in document.Links)
+        {
+            if (await CanAccessParentAsync(link.EntityType, link.EntityId, ct))
+                return true;
+        }
+
+        return false;
+    }
+
+    private async Task<bool> CanModifyDocumentAsync(Document document, CancellationToken ct)
+    {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
+        if (IsPrivilegedOversight())
+            return true;
+
+        if (_currentUser.UserId is { } userId && document.CreatedBy == userId)
+            return true;
+
+        if (_currentUser.IsInRole(RoleConstants.Manager) && _currentUser.EmployeeId.HasValue)
+        {
+            foreach (var link in document.Links.Where(l =>
+                l.EntityType.Equals("TaskItem", StringComparison.OrdinalIgnoreCase) ||
+                l.EntityType.Equals("Assignment", StringComparison.OrdinalIgnoreCase)))
+            {
+                if (await CanAccessParentAsync(link.EntityType, link.EntityId, ct))
+                    return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task<bool> CanAccessParentAsync(
+        string entityType,
+        Guid entityId,
+        CancellationToken ct)
+    {
+        if (_currentUser is not { IsAuthenticated: true })
+            return false;
+
+        if (IsPrivilegedOversight())
+            return true;
+
+        var employeeId = _currentUser.EmployeeId;
+
+        if (entityType.Equals("TaskItem", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!employeeId.HasValue)
+                return false;
+
+            return await _context.TaskItems.AnyAsync(t =>
+                t.Id == entityId &&
+                (t.AssigneeId == employeeId.Value ||
+                 (_currentUser.IsInRole(RoleConstants.Manager) && t.Assignment.ManagerId == employeeId.Value)),
+                ct);
+        }
+
+        if (entityType.Equals("Assignment", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!employeeId.HasValue)
+                return false;
+
+            return await _context.Assignments.AnyAsync(a =>
+                a.Id == entityId &&
+                ((_currentUser.IsInRole(RoleConstants.Manager) && a.ManagerId == employeeId.Value) ||
+                 a.Tasks.Any(t => t.AssigneeId == employeeId.Value)),
+                ct);
+        }
+
+        if (entityType.Equals("Lead", StringComparison.OrdinalIgnoreCase) ||
+            entityType.Equals("Opportunity", StringComparison.OrdinalIgnoreCase) ||
+            entityType.Equals("Client", StringComparison.OrdinalIgnoreCase))
+        {
+            return _currentUser.IsInRole(RoleConstants.Sales);
+        }
+
+        if (entityType.Equals("Contract", StringComparison.OrdinalIgnoreCase) ||
+            entityType.Equals("ContractService", StringComparison.OrdinalIgnoreCase))
+        {
+            return _currentUser.IsInRole(RoleConstants.Sales) ||
+                   _currentUser.IsInRole(RoleConstants.Finance);
+        }
+
+        if (entityType.Equals("Invoice", StringComparison.OrdinalIgnoreCase) ||
+            entityType.Equals("Payment", StringComparison.OrdinalIgnoreCase) ||
+            entityType.Equals("JournalEntry", StringComparison.OrdinalIgnoreCase))
+        {
+            return _currentUser.IsInRole(RoleConstants.Finance);
+        }
+
+        if (entityType.Equals("Expense", StringComparison.OrdinalIgnoreCase))
+        {
+            if (_currentUser.IsInRole(RoleConstants.Finance))
+                return true;
+
+            return employeeId.HasValue && await _context.Expenses.AnyAsync(
+                e => e.Id == entityId && e.EmployeeId == employeeId.Value, ct);
+        }
+
+        if (entityType.Equals("Employee", StringComparison.OrdinalIgnoreCase))
+        {
+            return _currentUser.IsInRole(RoleConstants.HR) ||
+                   (employeeId.HasValue && employeeId.Value == entityId);
+        }
+
+        if (entityType.Equals("Department", StringComparison.OrdinalIgnoreCase))
+        {
+            return _currentUser.IsInRole(RoleConstants.HR);
+        }
+
+        return false;
+    }
+
+    private static readonly HashSet<string> SupportedParentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "TaskItem", "Assignment", "Lead", "Opportunity", "Client",
+        "Contract", "ContractService", "Invoice", "Payment",
+        "JournalEntry", "Expense", "Employee", "Department"
+    };
+
+    private static bool IsSupportedParentType(string entityType) =>
+        !string.IsNullOrWhiteSpace(entityType) && SupportedParentTypes.Contains(entityType);
+
+    private async Task<bool> ParentExistsAsync(
+        string entityType,
+        Guid entityId)
+    {
+        if (!IsSupportedParentType(entityType))
             throw new ArgumentException("Unsupported entity type.");
 
-        var result = await _context.FindAsync(
-            entity.ClrType,
-            new object[] { entityId });
+        if (entityType.Equals("TaskItem", StringComparison.OrdinalIgnoreCase))
+            return await _context.TaskItems.AnyAsync(x => x.Id == entityId);
 
-        return result != null;
+        if (entityType.Equals("Assignment", StringComparison.OrdinalIgnoreCase))
+            return await _context.Assignments.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Lead", StringComparison.OrdinalIgnoreCase))
+            return await _context.Leads.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Opportunity", StringComparison.OrdinalIgnoreCase))
+            return await _context.Opportunities.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Client", StringComparison.OrdinalIgnoreCase))
+            return await _context.Clients.AnyAsync(x => x.Id == entityId && !x.IsDeleted);
+
+        if (entityType.Equals("Contract", StringComparison.OrdinalIgnoreCase))
+            return await _context.Contracts.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("ContractService", StringComparison.OrdinalIgnoreCase))
+            return await _context.ContractServices.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Invoice", StringComparison.OrdinalIgnoreCase))
+            return await _context.Invoices.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Payment", StringComparison.OrdinalIgnoreCase))
+            return await _context.Payments.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("JournalEntry", StringComparison.OrdinalIgnoreCase))
+            return await _context.JournalEntries.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Expense", StringComparison.OrdinalIgnoreCase))
+            return await _context.Expenses.AnyAsync(x => x.Id == entityId);
+
+        if (entityType.Equals("Employee", StringComparison.OrdinalIgnoreCase))
+            return await _context.Employees.AnyAsync(x => x.Id == entityId && !x.IsDeleted);
+
+        if (entityType.Equals("Department", StringComparison.OrdinalIgnoreCase))
+            return await _context.Departments.AnyAsync(x => x.Id == entityId);
+
+        throw new ArgumentException("Unsupported entity type.");
     }
 
     private static void ValidateFile(

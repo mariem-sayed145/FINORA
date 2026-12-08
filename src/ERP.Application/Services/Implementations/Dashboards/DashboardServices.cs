@@ -1,3 +1,4 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Results;
@@ -18,17 +19,29 @@ public class DashboardServices : IDashboardServices
 
     private readonly IDashboardRepository _repository;
     private readonly TimeProvider _timeProvider;
+    private readonly ICurrentUser? _currentUser;
 
-    public DashboardServices(IDashboardRepository repository, TimeProvider timeProvider)
+    public DashboardServices(
+        IDashboardRepository repository,
+        TimeProvider timeProvider,
+        ICurrentUser? currentUser = null)
     {
         _repository = repository;
         _timeProvider = timeProvider;
+        _currentUser = currentUser;
     }
 
     public async Task<GenericResult<ManagementDashboardDto>> GetManagementDashboardAsync(
         GetManagementDashboardQueryDto query,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUser is null ||
+            !_currentUser.IsAuthenticated ||
+            !(_currentUser.IsInRole(RoleConstants.Admin) || _currentUser.IsInRole(RoleConstants.Management)))
+        {
+            return GenericResult<ManagementDashboardDto>.Failure(DashboardErrors.Forbidden);
+        }
+
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var today = DateOnly.FromDateTime(nowUtc);
 
@@ -85,11 +98,15 @@ public class DashboardServices : IDashboardServices
         GetManagerDashboardQueryDto query,
         CancellationToken cancellationToken = default)
     {
-        var employeeError = await ValidateEmployeeAsync(query.EmployeeId, cancellationToken);
+        var (resolvedEmployeeId, scopeError) = ResolveScopedEmployeeId(query.EmployeeId);
+        if (scopeError is not null)
+            return GenericResult<ManagerDashboardDto>.Failure(scopeError);
+
+        var employeeError = await ValidateEmployeeAsync(resolvedEmployeeId, cancellationToken);
         if (employeeError is not null)
             return GenericResult<ManagerDashboardDto>.Failure(employeeError);
 
-        var managerId = query.EmployeeId!.Value;
+        var managerId = resolvedEmployeeId!.Value;
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
         // Queries run one after another: they share a single scoped DbContext.
@@ -132,17 +149,21 @@ public class DashboardServices : IDashboardServices
         GetEmployeeDashboardQueryDto query,
         CancellationToken cancellationToken = default)
     {
-        var employeeError = await ValidateEmployeeAsync(query.EmployeeId, cancellationToken);
+        var (resolvedEmployeeId, scopeError) = ResolveScopedEmployeeId(query.EmployeeId);
+        if (scopeError is not null)
+            return GenericResult<EmployeeDashboardDto>.Failure(scopeError);
+
+        var employeeError = await ValidateEmployeeAsync(resolvedEmployeeId, cancellationToken);
         if (employeeError is not null)
             return GenericResult<EmployeeDashboardDto>.Failure(employeeError);
 
-        var employeeId = query.EmployeeId!.Value;
+        var employeeId = resolvedEmployeeId!.Value;
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
 
         var openTasks = await _repository.GetEmployeeOpenTasksAsync(employeeId, MyTasksSize, cancellationToken);
         var statusCounts = await _repository.GetEmployeeTaskStatusCountsAsync(employeeId, cancellationToken);
-        // TODO(auth): notifications belong to a user; until users exist the employee id is used as the user id.
-        var notifications = await _repository.GetRecentNotificationsAsync(employeeId, ListSize, cancellationToken);
+        var notificationUserId = _currentUser!.UserId ?? employeeId;
+        var notifications = await _repository.GetRecentNotificationsAsync(notificationUserId, ListSize, cancellationToken);
 
         var dashboard = new EmployeeDashboardDto
         {
@@ -183,6 +204,25 @@ public class DashboardServices : IDashboardServices
         return GenericResult<EmployeeDashboardDto>.Success(dashboard);
     }
 
+    private (Guid? EmployeeId, string? Error) ResolveScopedEmployeeId(Guid? requestedEmployeeId)
+    {
+        if (_currentUser is null || !_currentUser.IsAuthenticated)
+            return (null, DashboardErrors.Forbidden);
+
+        var isPrivileged = _currentUser.IsInRole(RoleConstants.Admin) ||
+                           _currentUser.IsInRole(RoleConstants.Management);
+        if (isPrivileged)
+            return (requestedEmployeeId ?? _currentUser.EmployeeId, null);
+
+        if (!_currentUser.EmployeeId.HasValue)
+            return (null, DashboardErrors.Forbidden);
+
+        if (requestedEmployeeId.HasValue && requestedEmployeeId.Value != _currentUser.EmployeeId.Value)
+            return (null, DashboardErrors.Forbidden);
+
+        return (_currentUser.EmployeeId.Value, null);
+    }
+
     private async Task<string?> ValidateEmployeeAsync(Guid? employeeId, CancellationToken cancellationToken)
     {
         if (employeeId is null || employeeId == Guid.Empty)
@@ -216,6 +256,13 @@ public class DashboardServices : IDashboardServices
         GetFinanceDashboardQueryDto query,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUser is null ||
+            !_currentUser.IsAuthenticated ||
+            !(_currentUser.IsInRole(RoleConstants.Admin) || _currentUser.IsInRole(RoleConstants.Finance)))
+        {
+            return GenericResult<FinanceDashboardDto>.Failure(DashboardErrors.Forbidden);
+        }
+
         var nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var today = DateOnly.FromDateTime(nowUtc);
 

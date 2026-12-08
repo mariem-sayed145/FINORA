@@ -38,6 +38,14 @@ public class TaskItemRepository : GenericRepository<TaskItem>, ITaskItemReposito
             ct);
     }
 
+    public async Task<Guid?> GetAssignmentManagerIdAsync(Guid assignmentId, CancellationToken ct = default)
+    {
+        return await _context.Assignments
+            .Where(a => a.Id == assignmentId)
+            .Select(a => a.ManagerId)
+            .FirstOrDefaultAsync(ct);
+    }
+
     public Task<bool> EmployeeIsActiveAsync(Guid id, CancellationToken ct = default)
     {
         return _context.Employees.AnyAsync(
@@ -69,6 +77,29 @@ public class TaskItemRepository : GenericRepository<TaskItem>, ITaskItemReposito
     {
         return await _context.TaskItems
             .AsNoTracking()
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<Employee>> GetWorkloadForManagerAsync(
+        Guid managerId, CancellationToken ct = default)
+    {
+        var assigneeIds = _context.TaskItems
+            .AsNoTracking()
+            .Where(t => t.AssigneeId != null && t.Assignment.ManagerId == managerId)
+            .Select(t => t.AssigneeId!.Value);
+
+        return await _context.Employees
+            .AsNoTracking()
+            .Where(e => e.IsActive && !e.IsDeleted && assigneeIds.Contains(e.Id))
+            .ToListAsync(ct);
+    }
+
+    public async Task<IReadOnlyList<TaskItem>> GetTasksForWorkloadByManagerAsync(
+        Guid managerId, CancellationToken ct = default)
+    {
+        return await _context.TaskItems
+            .AsNoTracking()
+            .Where(t => t.Assignment.ManagerId == managerId)
             .ToListAsync(ct);
     }
 

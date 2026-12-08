@@ -1,7 +1,9 @@
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.DTOs.CRM;
 using ERP.Application.Services.Interfaces.CRM;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
@@ -9,6 +11,7 @@ namespace ERP.API.Controllers.CRM;
 /// <summary>Manages sales opportunities, lifecycle transitions, and client conversion.</summary>
 [ApiController]
 [Route("api/v1/opportunities")]
+[Authorize]
 public class OpportunitiesController : ControllerBase
 {
     private static readonly string[] AllowedSortValues =
@@ -27,6 +30,7 @@ public class OpportunitiesController : ControllerBase
 
     /// <summary>Lists opportunity records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesRead)]
     public async Task<ActionResult<PaginatedList<OpportunityDto>>> 
         GetAll(
            [FromQuery] GetOpportunitiesQueryDto query,
@@ -61,6 +65,7 @@ public class OpportunitiesController : ControllerBase
 
     /// <summary>Returns one opportunity, including its current stage and version, by identifier.</summary>
     [HttpGet("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesRead)]
     public async Task<ActionResult<OpportunityDto>> 
         GetByIdAsync(Guid id, CancellationToken cancellationToken)
     {
@@ -78,6 +83,7 @@ public class OpportunitiesController : ControllerBase
     
     /// <summary>Creates an opportunity from the supplied request.</summary>
     [HttpPost]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesCreate)]
     public async Task<ActionResult<OpportunityDto>> Create(
         [FromBody] CreateOpportunityDto createOpportunityDto,
         CancellationToken cancellationToken
@@ -102,6 +108,7 @@ public class OpportunitiesController : ControllerBase
     
     /// <summary>Updates the specified opportunity.</summary>
     [HttpPut("{id:guid}")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesUpdate)]
     public async Task<ActionResult<OpportunityDto>> Update(Guid id, [FromBody] UpdateOpportunityDto dto,
         CancellationToken cancellationToken)
     {
@@ -121,6 +128,7 @@ public class OpportunitiesController : ControllerBase
     }
     /// <summary>Moves the opportunity to the requested sales stage.</summary>
     [HttpPost("{id:guid}/stage")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesMoveStage)]
     public async Task<ActionResult<OpportunityDto>> MoveStage(
         Guid id,
         [FromBody] MoveOpportunityStageDto dto,
@@ -146,6 +154,7 @@ public class OpportunitiesController : ControllerBase
     }
     /// <summary>Marks the opportunity as won.</summary>
     [HttpPost("{id:guid}/win")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesClose)]
     public async Task<ActionResult<OpportunityDto>> MarkWon(
         Guid id,
         [FromBody] OpportunityVersionDto request,
@@ -171,6 +180,7 @@ public class OpportunitiesController : ControllerBase
     }
     /// <summary>Marks the opportunity as lost with the supplied reason.</summary>
     [HttpPost("{id:guid}/lose")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesClose)]
     public async Task<ActionResult<OpportunityDto>> MarkLost(
         Guid id,
         [FromBody] LoseOpportunityDto request,
@@ -197,6 +207,7 @@ public class OpportunitiesController : ControllerBase
     }
     /// <summary>Finds potential client matches for the specified opportunity.</summary>
     [HttpGet("{id:guid}/client-matches")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesConvert)]
     public async Task<ActionResult<IReadOnlyList<ClientMatchDto>>>
         GetClientMatches(
             Guid id,
@@ -218,6 +229,7 @@ public class OpportunitiesController : ControllerBase
 
     /// <summary>Converts the opportunity into a client record.</summary>
     [HttpPost("{id:guid}/convert-to-client")]
+    [Authorize(Policy = PermissionConstants.Crm.OpportunitiesConvert)]
     public async Task<ActionResult<ConversionResultDto>> ConvertToClient(
         Guid id,
         [FromBody] ConvertOpportunityDto request,

@@ -1,4 +1,4 @@
-﻿namespace ERP.Application.DTOs.Authentication;
+namespace ERP.Application.DTOs.Authentication;
 
 public record CurrentUserDto(
     Guid Id,
@@ -7,4 +7,5 @@ public record CurrentUserDto(
     Guid? EmployeeId,
     string Status,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permissions);
+    IReadOnlyList<string> Permissions,
+    bool MustChangePassword = false);
