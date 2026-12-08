@@ -58,3 +58,7 @@ public sealed record ReceivableInvoiceRow(
 
 /// <summary>Invoiced and collected amounts of a period, used for the collection rate.</summary>
 public sealed record CollectionFigures(decimal Invoiced, decimal Collected);
+
+/// <summary>Aggregated completed-task and approved-timesheet metrics for one employee.</summary>
+public sealed record EmployeePerformanceRow(
+    Guid EmployeeId, int CompletedTasks, int OnTimeTasks, int OverdueTasks, decimal LoggedHours);

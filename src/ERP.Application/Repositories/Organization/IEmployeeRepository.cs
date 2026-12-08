@@ -1,4 +1,5 @@
 using ERP.Domain.Entities.Organization;
+using ERP.Application.Common.Models;
 
 namespace ERP.Application.Repositories.Organization;
 
@@ -22,4 +23,9 @@ public interface IEmployeeRepository : IGenericRepository<Employee>
         Guid employeeId,
         Guid managerId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Returns an employee's open tasks, limited to a manager's direct-report scope when supplied.</summary>
+    Task<PaginatedList<EmployeeOpenTaskRow>?> GetOpenTasksAsync(
+        Guid employeeId, Guid? managerId, int pageNumber, int pageSize,
+        string sortBy, bool descending, CancellationToken cancellationToken = default);
 }

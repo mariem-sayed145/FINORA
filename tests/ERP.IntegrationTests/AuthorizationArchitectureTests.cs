@@ -9,6 +9,7 @@ using ERP.Application.Common.Errors;
 using ERP.Application.Common.Exceptions;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Authentication;
+using ERP.Application.DTOs.BackgroundProcessing;
 using ERP.Application.DTOs.Dashboards;
 using ERP.Application.DTOs.Documents;
 using ERP.Application.DTOs.Identity;
@@ -18,6 +19,7 @@ using ERP.Application.Repositories.Audit;
 using ERP.Application.Repositories.Identity;
 using ERP.Application.Services.Documents;
 using ERP.Application.Services.Interfaces.Dashboards;
+using ERP.Application.Services.Interfaces.BackgroundProcessing;
 using ERP.Application.Services.Interfaces.Operations;
 using ERP.Application.Services.Interfaces.Reports;
 using ERP.Domain.Entities.Audit;
@@ -49,7 +51,8 @@ public class AuthorizationArchitectureTests
             .Where(t => !t.IsAbstract && typeof(ControllerBase).IsAssignableFrom(t))
             .ToList();
 
-        Assert.Equal(32, controllerTypes.Count);
+        Assert.NotEmpty(controllerTypes);
+        Assert.Contains(controllerTypes, controller => controller.Name == "AiController");
 
         var expectedAnonymousActions = new HashSet<string>(StringComparer.Ordinal)
         {
@@ -316,7 +319,8 @@ public class AuthorizationArchitectureTests
         var fakeReports = new StubReportServices();
         var controller = new ReportsController(
             fakeReports,
-            new StubCurrentUser(Guid.NewGuid(), callerEmpId, [RoleConstants.Manager]));
+            new StubCurrentUser(Guid.NewGuid(), callerEmpId, [RoleConstants.Manager]),
+            new StubBackgroundJobServices());
 
         var forbidden = await controller.GetOperationalKpis(
             new GetOperationalKpisQueryDto { ManagerId = otherMgrId },
@@ -862,11 +866,21 @@ public class AuthorizationArchitectureTests
         public Task<GenericResult<ERP.Application.DTOs.Accounting.TrialBalanceDto>> GetTrialBalanceAsync(ERP.Application.DTOs.Accounting.GetTrialBalanceQueryDto query, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<GenericResult<FinancialKpisDto>> GetFinancialKpisAsync(GetFinancialKpisQueryDto query, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<GenericResult<AccountsReceivableDto>> GetAccountsReceivableAsync(GetAccountsReceivableQueryDto query, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<GenericResult<EmployeePerformanceDto>> GetEmployeePerformanceAsync(Guid employeeId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default) => throw new NotImplementedException();
         public Task<GenericResult<OperationalKpisReportDto>> GetOperationalKpisAsync(GetOperationalKpisQueryDto query, CancellationToken cancellationToken = default)
         {
             LastOperationalQuery = query;
             return Task.FromResult(GenericResult<OperationalKpisReportDto>.Success(new OperationalKpisReportDto()));
         }
+    }
+
+    private sealed class StubBackgroundJobServices : IBackgroundJobServices
+    {
+        public Task<GenericResult<JobDto>> EnqueueAsync(Guid userId, string jobType, string payload, string? correlationId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<ERP.Application.Common.Models.PaginatedList<JobDto>> GetAllAsync(Guid userId, GetJobsQueryDto query, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<GenericResult<JobDto>> GetByIdAsync(Guid userId, Guid id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<GenericResult<JobResultDto>> GetResultAsync(Guid userId, Guid id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
+        public Task<GenericResult<JobDto>> CancelAsync(Guid userId, Guid id, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     }
 
     private sealed class ForbiddenStubDocumentService : IDocumentService

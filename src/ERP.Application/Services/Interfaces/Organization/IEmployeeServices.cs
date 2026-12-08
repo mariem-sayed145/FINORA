@@ -26,4 +26,8 @@ public interface IEmployeeService
     Task<Result> DeactivateAsync(Guid id, CancellationToken cancellationToken = default);
 
     Task<Result> ActivateAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Lists open tasks for an HR-visible employee or a manager's direct report.</summary>
+    Task<GenericResult<PaginatedList<TaskSummaryDto>>> GetOpenTasksAsync(
+        Guid employeeId, GetEmployeeOpenTasksQueryDto query, CancellationToken cancellationToken = default);
 }

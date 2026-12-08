@@ -5,6 +5,9 @@ namespace ERP.Application.Repositories.Notifications;
 
 public interface IUserNotificationRepository
 {
+    /// <summary>Persists a notification and its per-user unread records atomically.</summary>
+    Task CreateAsync(Notification notification, IReadOnlyCollection<Guid> userIds, CancellationToken ct = default);
+
     Task<PaginatedList<UserNotification>> GetPagedForUserAsync(
         Guid userId,
         int pageNumber,

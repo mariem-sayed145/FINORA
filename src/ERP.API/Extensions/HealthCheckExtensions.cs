@@ -5,6 +5,7 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace ERP.API.Extensions;
 
+/// <summary>Maps aggregate, liveness, and readiness health endpoints.</summary>
 public static class HealthCheckExtensions
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -12,6 +13,9 @@ public static class HealthCheckExtensions
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase
     };
 
+    /// <summary>Maps the application's three health endpoints with non-sensitive status output.</summary>
+    /// <param name="app">Configured web application.</param>
+    /// <returns>The configured web application.</returns>
     public static WebApplication MapAppHealthChecks(this WebApplication app)
     {
         app.MapHealthChecks("/health/live", new HealthCheckOptions

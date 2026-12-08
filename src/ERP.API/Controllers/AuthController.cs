@@ -2,6 +2,7 @@
 using ERP.Application.Services.Interfaces.Identity;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ERP.API.Controllers;
 
@@ -20,6 +21,7 @@ public class AuthController : ControllerBase
     /// <summary>Validates credentials and issues an access token and refresh token.</summary>
     [HttpPost("login")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Login(
         [FromBody] LoginRequestDto request,
         CancellationToken cancellationToken)
@@ -36,6 +38,7 @@ public class AuthController : ControllerBase
     /// <summary>Renews the token pair using a valid refresh token.</summary>
     [HttpPost("refresh")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> Refresh(
         [FromBody] RefreshTokenRequestDto request,
         CancellationToken cancellationToken)

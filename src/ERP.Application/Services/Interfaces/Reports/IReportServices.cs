@@ -29,4 +29,13 @@ public interface IReportServices
 
     Task<GenericResult<FinancialKpisDto>> GetFinancialKpisAsync(
         GetFinancialKpisQueryDto query, CancellationToken cancellationToken = default);
+
+    /// <summary>Gets a manager-scoped employee performance summary.</summary>
+    /// <param name="employeeId">Employee whose team performance is requested.</param>
+    /// <param name="from">Optional inclusive starting date; defaults to the start of the current year.</param>
+    /// <param name="to">Optional inclusive ending date; defaults to today.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>Performance metrics or an authorization, period, or not-found error.</returns>
+    Task<GenericResult<EmployeePerformanceDto>> GetEmployeePerformanceAsync(
+        Guid employeeId, DateOnly? from, DateOnly? to, CancellationToken cancellationToken = default);
 }

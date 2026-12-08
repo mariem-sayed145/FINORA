@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Idempotency;
 using ERP.Application.Common.Results;
 using ERP.Domain.Entities.Idempotency;
@@ -13,11 +14,13 @@ public sealed class IdempotentCommandRunner : IIdempotentCommandRunner
 {
     private readonly FinoraDbContext _context;
     private readonly TimeProvider _clock;
+    private readonly ICurrentUser _currentUser;
 
-    public IdempotentCommandRunner(FinoraDbContext context, TimeProvider clock)
+    public IdempotentCommandRunner(FinoraDbContext context, TimeProvider clock, ICurrentUser currentUser)
     {
         _context = context;
         _clock = clock;
+        _currentUser = currentUser;
     }
 
     public async Task<IdempotentResult<T>> RunAsync<T>(
@@ -26,7 +29,10 @@ public sealed class IdempotentCommandRunner : IIdempotentCommandRunner
         CancellationToken cancellationToken = default)
     {
         var key = request.Key.Trim();
-        var scope = IdempotencyRules.AnonymousScope;
+        if (!_currentUser.IsAuthenticated || !_currentUser.UserId.HasValue)
+            return Failed<T>(IdempotencyErrors.AuthenticatedUserRequired, 401);
+
+        var scope = $"user:{_currentUser.UserId.Value:D}";
         var hash = Hash(request.Payload);
 
         // 1. Seen before? Same request returns the first outcome, a different request is an error.
@@ -83,8 +89,8 @@ public sealed class IdempotentCommandRunner : IIdempotentCommandRunner
         return new IdempotentResult<T>(result, false, request.SuccessStatusCode);
     }
 
-    private static IdempotentResult<T> Failed<T>(string error) =>
-        new(GenericResult<T>.Failure(error), false, 409);
+    private static IdempotentResult<T> Failed<T>(string error, int statusCode = 409) =>
+        new(GenericResult<T>.Failure(error), false, statusCode);
 
     private static string Hash(string payload) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(payload)));

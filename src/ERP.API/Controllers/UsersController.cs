@@ -112,4 +112,21 @@ public class UsersController : ControllerBase
         var result = await _userService.GetUserRolesAsync(id, cancellationToken);
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Data);
     }
+
+    /// <summary>Removes one role from a user while preserving the single-role and last-admin safeguards.</summary>
+    [HttpDelete("{id:guid}/roles/{roleId:guid}")]
+    [Authorize(Policy = PermissionConstants.Identity.UsersUpdate)]
+    public async Task<IActionResult> RemoveRole(Guid id, Guid roleId, CancellationToken cancellationToken)
+    {
+        var result = await _userService.RemoveRoleAsync(id, roleId, cancellationToken);
+        if (result.IsSuccess)
+            return NoContent();
+
+        if (result.Error is "User not found" or "Role not found" or "User role not found")
+            return NotFound(new { error = result.Error });
+        if (result.Error is "Cannot remove the only assigned role" or "Cannot remove Admin role from the last active Admin")
+            return UnprocessableEntity(new { error = result.Error });
+
+        return BadRequest(new { error = result.Error });
+    }
 }

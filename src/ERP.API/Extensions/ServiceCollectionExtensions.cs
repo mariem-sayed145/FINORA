@@ -1,15 +1,24 @@
 using System.Text.Json.Serialization;
 using System.IO;
 using ERP.API.HealthChecks;
+using ERP.API.Hubs;
+using ERP.Application.Abstractions.Notifications;
 using Microsoft.OpenApi.Models;
 
 namespace ERP.API.Extensions;
 
+/// <summary>Registration helpers for API presentation and infrastructure services.</summary>
 public static class ServiceCollectionExtensions
 {
+    /// <summary>Registers API controllers, JSON conventions, SignalR, and OpenAPI generation.</summary>
+    /// <param name="services">Application service collection.</param>
+    /// <returns>The service collection for further registration.</returns>
     public static IServiceCollection AddApiServices(
         this IServiceCollection services)
     {
+        services.AddSignalR();
+        services.AddScoped<IUserNotificationPublisher, SignalRNotificationPublisher>();
+
         services.AddControllers()
             .AddJsonOptions(options =>
             {
@@ -61,6 +70,9 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Registers the database readiness health check.</summary>
+    /// <param name="services">Application service collection.</param>
+    /// <returns>The service collection for further registration.</returns>
     public static IServiceCollection AddAppHealthChecks(this IServiceCollection services)
     {
         services.AddHealthChecks()

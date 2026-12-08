@@ -36,6 +36,9 @@ public interface IUserService
         AssignRolesRequestDto request,
         CancellationToken cancellationToken = default);
 
+    /// <summary>Removes one assigned role while ensuring the user retains an authorized role.</summary>
+    Task<Result> RemoveRoleAsync(Guid userId, Guid roleId, CancellationToken cancellationToken = default);
+
     Task<GenericResult<IReadOnlyList<string>>> GetUserRolesAsync(
         Guid id,
         CancellationToken cancellationToken = default);

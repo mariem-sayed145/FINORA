@@ -705,6 +705,36 @@ public class ReportServices : IReportServices
         return GenericResult<FinancialKpisDto>.Success(dto);
     }
 
+    /// <inheritdoc />
+    public async Task<GenericResult<EmployeePerformanceDto>> GetEmployeePerformanceAsync(
+        Guid employeeId, DateOnly? requestedFrom, DateOnly? requestedTo,
+        CancellationToken cancellationToken = default)
+    {
+        if (_currentUser is not { IsAuthenticated: true } ||
+            !_currentUser.IsInRole(RoleConstants.Manager) || !_currentUser.EmployeeId.HasValue)
+            return GenericResult<EmployeePerformanceDto>.Failure(ReportErrors.Forbidden);
+
+        var today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
+        var from = requestedFrom ?? new DateOnly(today.Year, 1, 1);
+        var to = requestedTo ?? today;
+        if (from > to || to.DayNumber - from.DayNumber > MaximumPeriodDays)
+            return GenericResult<EmployeePerformanceDto>.Failure(ReportErrors.InvalidPeriod);
+
+        var row = await _reports.GetEmployeePerformanceAsync(
+            _currentUser.EmployeeId.Value, employeeId, from, to, cancellationToken);
+        if (row is null)
+            return GenericResult<EmployeePerformanceDto>.Failure(ReportErrors.EmployeeNotFound);
+
+        return GenericResult<EmployeePerformanceDto>.Success(new EmployeePerformanceDto
+        {
+            EmployeeId = row.EmployeeId,
+            CompletedTasks = row.CompletedTasks,
+            OnTimeRate = ToPercentage(row.OnTimeTasks, row.CompletedTasks),
+            OverdueTasks = row.OverdueTasks,
+            LoggedHours = row.LoggedHours
+        });
+    }
+
     // ------------------------------------------------------------- helpers
 
     private sealed record RevenueSlice(
