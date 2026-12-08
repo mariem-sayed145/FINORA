@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Services;
 
+/// <summary>Manages the reusable service catalog.</summary>
 [ApiController]
 [Route("api/v1/services")]
 [Authorize]
@@ -24,6 +25,7 @@ public sealed class ServicesController : ControllerBase
         _services = services;
     }
 
+    /// <summary>Lists service records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Services.CatalogRead)]
     public async Task<ActionResult<PaginatedList<ServiceDto>>> GetAll(
@@ -57,6 +59,7 @@ public sealed class ServicesController : ControllerBase
         return Ok(result);
     }
     
+    /// <summary>Creates a service from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Services.CatalogCreate)]
     public async Task<ActionResult<ServiceDto>> Create(
@@ -71,6 +74,7 @@ public sealed class ServicesController : ControllerBase
         return Created($"/api/v1/services/{result.Data.Id}", result.Data);
     }
 
+    /// <summary>Returns one service by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Services.CatalogRead)]
     public async Task<ActionResult<ServiceDto>> GetById(
@@ -81,6 +85,7 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Updates the specified service.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Services.CatalogUpdate)]
     public async Task<ActionResult<ServiceDto>> Update(
@@ -92,6 +97,7 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
     
+    /// <summary>Activates the specified service.</summary>
     [HttpPost("{id:guid}/activate")]
     [Authorize(Policy = PermissionConstants.Services.CatalogActivate)]
     public async Task<ActionResult<ServiceDto>> Activate(
@@ -102,6 +108,7 @@ public sealed class ServicesController : ControllerBase
         return ToActionResult(result);
     }
 
+    /// <summary>Deactivates the specified service.</summary>
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = PermissionConstants.Services.CatalogActivate)]
     public async Task<ActionResult<ServiceDto>> Deactivate(

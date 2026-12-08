@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Operations;
 
+/// <summary>Manages assignment tasks, task status history, and employee workload.</summary>
 [ApiController]
 [Route("api/v1/tasks")]
 [Authorize]
@@ -23,6 +24,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E092
+    /// <summary>Lists task records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Operations.TasksRead)]
     public async Task<ActionResult<PaginatedList<TaskDto>>> GetAll(
@@ -47,6 +49,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E093
+    /// <summary>Creates a task from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Operations.TasksCreate)]
     public async Task<ActionResult<TaskDto>> Create(
@@ -62,6 +65,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E094
+    /// <summary>Returns one task by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Operations.TasksRead)]
     public async Task<ActionResult<TaskDto>> GetById(
@@ -72,6 +76,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E095
+    /// <summary>Updates the specified task.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Operations.TasksUpdate)]
     public async Task<ActionResult<TaskDto>> Update(
@@ -82,6 +87,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E096
+    /// <summary>Assigns an employee to the specified task.</summary>
     [HttpPost("{id:guid}/assign")]
     [Authorize(Policy = PermissionConstants.Operations.TasksAssign)]
     public async Task<ActionResult<TaskDto>> Assign(
@@ -92,6 +98,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E097
+    /// <summary>Changes the task status and records the status transition.</summary>
     [HttpPost("{id:guid}/status")]
     [Authorize(Policy = PermissionConstants.Operations.TasksUpdateStatus)]
     public async Task<ActionResult<TaskDto>> UpdateStatus(
@@ -102,6 +109,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E098
+    /// <summary>Returns the status change history for the specified task.</summary>
     [HttpGet("{id:guid}/status-history")]
     [Authorize(Policy = PermissionConstants.Operations.TasksRead)]
     public async Task<ActionResult<IReadOnlyList<TaskStatusHistoryDto>>>
@@ -116,6 +124,7 @@ public sealed class TasksController : ControllerBase
     }
 
     // E099
+    /// <summary>Returns task workload totals grouped by employee.</summary>
     [HttpGet("/api/v1/workload")]
     [Authorize(Policy = PermissionConstants.Operations.WorkloadRead)]
     public async Task<ActionResult<IReadOnlyList<EmployeeWorkloadDto>>>

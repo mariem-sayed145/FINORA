@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.CRM;
 
+/// <summary>Records and queries timeline activities for CRM records.</summary>
 [ApiController]
 [Route("api/v1/crm-activities")]
 [Authorize]
@@ -20,6 +21,7 @@ public sealed class CrmActivitiesController : ControllerBase
 
     public CrmActivitiesController(ICrmActivityServices services) => _services = services;
 
+    /// <summary>Creates a CRM activity from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Crm.ActivitiesCreate)]
     public async Task<ActionResult<CrmActivityDto>> Create(
@@ -37,6 +39,7 @@ public sealed class CrmActivitiesController : ControllerBase
         return StatusCode(StatusCodes.Status201Created, result.Data);
     }
 
+    /// <summary>Lists CRM activity records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Crm.ActivitiesRead)]
     public async Task<ActionResult<PaginatedList<CrmActivityDto>>> GetAll(
@@ -50,6 +53,7 @@ public sealed class CrmActivitiesController : ControllerBase
         return Ok(await _services.GetAllAsync(query, cancellationToken));
     }
 
+    /// <summary>Returns one CRM activity by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Crm.ActivitiesRead)]
     public async Task<ActionResult<CrmActivityDto>> GetById(

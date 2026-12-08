@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers.Services;
 
+/// <summary>Manages contracts, contract lifecycle transitions, and change history.</summary>
 [ApiController]
 [Route("api/v1/contracts")]
 [Authorize]
@@ -21,6 +22,7 @@ public sealed class ContractsController : ControllerBase
 
     public ContractsController(IContractServices services) => _services = services;
 
+    /// <summary>Lists contract records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Services.ContractsRead)]
     public async Task<ActionResult<PaginatedList<ContractDto>>> GetAll(
@@ -34,6 +36,7 @@ public sealed class ContractsController : ControllerBase
         return Ok(await _services.GetAllAsync(query, cancellationToken));
     }
 
+    /// <summary>Creates a contract from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Services.ContractsCreate)]
     public async Task<ActionResult<ContractDto>> Create(
@@ -47,6 +50,7 @@ public sealed class ContractsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data.Id }, result.Data);
     }
 
+    /// <summary>Returns one contract by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Services.ContractsRead)]
     public async Task<ActionResult<ContractDto>> GetById(
@@ -54,6 +58,7 @@ public sealed class ContractsController : ControllerBase
         CancellationToken cancellationToken) =>
         ToActionResult(await _services.GetByIdAsync(id, cancellationToken));
 
+    /// <summary>Updates the specified contract.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Services.ContractsUpdate)]
     public async Task<ActionResult<ContractDto>> Update(
@@ -62,6 +67,7 @@ public sealed class ContractsController : ControllerBase
         CancellationToken cancellationToken) =>
         ToActionResult(await _services.UpdateAsync(id, dto, cancellationToken));
     
+    /// <summary>Activates the specified contract.</summary>
     [HttpPost("{id:guid}/activate")]
     [Authorize(Policy = PermissionConstants.Services.ContractsActivate)]
     public async Task<ActionResult<ContractDto>> Activate(
@@ -77,6 +83,7 @@ public sealed class ContractsController : ControllerBase
         return ToActionResult(result);
     }
     
+    /// <summary>Suspends an active contract using the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/suspend")]
     [Authorize(Policy = PermissionConstants.Services.ContractsSuspend)]
     public async Task<ActionResult<ContractDto>> Suspend(
@@ -86,6 +93,7 @@ public sealed class ContractsController : ControllerBase
         ToActionResult(
             await _services.SuspendAsync(id, request, cancellationToken));
 
+    /// <summary>Resumes a suspended contract using the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/resume")]
     [Authorize(Policy = PermissionConstants.Services.ContractsSuspend)]
     public async Task<ActionResult<ContractDto>> Resume(
@@ -95,6 +103,7 @@ public sealed class ContractsController : ControllerBase
         ToActionResult(
             await _services.ResumeAsync(id, request, cancellationToken));
 
+    /// <summary>Completes an active contract when its lifecycle rules allow completion.</summary>
     [HttpPost("{id:guid}/complete")]
     [Authorize(Policy = PermissionConstants.Services.ContractsComplete)]
     public async Task<ActionResult<ContractDto>> Complete(
@@ -104,6 +113,7 @@ public sealed class ContractsController : ControllerBase
         ToActionResult(
             await _services.CompleteAsync(id, request, cancellationToken));
 
+    /// <summary>Terminates the contract with a reason using the supplied version for concurrency control.</summary>
     [HttpPost("{id:guid}/terminate")]
     [Authorize(Policy = PermissionConstants.Services.ContractsTerminate)]
     public async Task<ActionResult<ContractDto>> Terminate(
@@ -113,6 +123,7 @@ public sealed class ContractsController : ControllerBase
         ToActionResult(
             await _services.TerminateAsync(id, request, cancellationToken));
 
+    /// <summary>Returns the lifecycle change history for the specified contract.</summary>
     [HttpGet("{id:guid}/history")]
     [Authorize(Policy = PermissionConstants.Services.ContractsRead)]
     public async Task<ActionResult<PaginatedList<ContractChangeDto>>> GetHistory(

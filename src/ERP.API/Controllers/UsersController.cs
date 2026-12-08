@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Manages user accounts, activation, and role assignments.</summary>
 [ApiController]
 [Route("api/v1/users")]
 [Authorize]
@@ -18,6 +19,7 @@ public class UsersController : ControllerBase
         _userService = userService;
     }
 
+    /// <summary>Lists user account records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Identity.UsersRead)]
     public async Task<IActionResult> GetAll(
@@ -28,6 +30,7 @@ public class UsersController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns one user account by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Identity.UsersRead)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
@@ -36,6 +39,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Creates a user account from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Identity.UsersCreate)]
     public async Task<IActionResult> Create(
@@ -49,6 +53,7 @@ public class UsersController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
+    /// <summary>Updates the specified user account.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Identity.UsersUpdate)]
     public async Task<IActionResult> Update(
@@ -69,6 +74,7 @@ public class UsersController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Deactivates the specified user account.</summary>
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = PermissionConstants.Identity.UsersDeactivate)]
     public async Task<IActionResult> Deactivate(Guid id, CancellationToken cancellationToken)
@@ -77,6 +83,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
     }
 
+    /// <summary>Activates the specified user account.</summary>
     [HttpPost("{id:guid}/activate")]
     [Authorize(Policy = PermissionConstants.Identity.UsersUpdate)]
     public async Task<IActionResult> Activate(Guid id, CancellationToken cancellationToken)
@@ -85,6 +92,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
     }
 
+    /// <summary>Replaces the roles assigned to the specified user account.</summary>
     [HttpPut("{id:guid}/roles")]
     [Authorize(Policy = PermissionConstants.Identity.UsersUpdate)]
     public async Task<IActionResult> AssignRoles(
@@ -96,6 +104,7 @@ public class UsersController : ControllerBase
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Lists the roles currently assigned to the specified user account.</summary>
     [HttpGet("{id:guid}/roles")]
     [Authorize(Policy = PermissionConstants.Identity.UsersRead)]
     public async Task<IActionResult> GetRoles(Guid id, CancellationToken cancellationToken)

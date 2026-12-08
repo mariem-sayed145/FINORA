@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Manages departments and exposes the organization hierarchy.</summary>
 [ApiController]
 [Route("api/v1/departments")]
 [Authorize]
@@ -18,6 +19,7 @@ public class DepartmentsController : ControllerBase
         _departmentService = departmentService;
     }
 
+    /// <summary>Lists department records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetAll(
@@ -28,6 +30,7 @@ public class DepartmentsController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns the nested department hierarchy.</summary>
     [HttpGet("hierarchy")]
     [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetHierarchy(CancellationToken cancellationToken)
@@ -36,6 +39,7 @@ public class DepartmentsController : ControllerBase
         return Ok(result);
     }
 
+    /// <summary>Returns one department by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Organization.DepartmentsRead)]
     public async Task<IActionResult> GetById(Guid id, CancellationToken cancellationToken)
@@ -44,6 +48,7 @@ public class DepartmentsController : ControllerBase
         return result.IsFailure ? NotFound(new { error = result.Error }) : Ok(result.Data);
     }
 
+    /// <summary>Creates a department from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Organization.DepartmentsCreate)]
     public async Task<IActionResult> Create(
@@ -57,6 +62,7 @@ public class DepartmentsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = result.Data!.Id }, result.Data);
     }
 
+    /// <summary>Updates the specified department.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Organization.DepartmentsUpdate)]
     public async Task<IActionResult> Update(
@@ -67,6 +73,7 @@ public class DepartmentsController : ControllerBase
         var result = await _departmentService.UpdateAsync(id, request, cancellationToken);
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok(result.Data);
     }
+    /// <summary>Deactivates the specified department.</summary>
     [HttpPost("{id:guid}/deactivate")]
     [Authorize(Policy = PermissionConstants.Organization.DepartmentsActivate)]
     public async Task<IActionResult> Deactivate(
@@ -79,6 +86,7 @@ public class DepartmentsController : ControllerBase
             ? BadRequest(new { error = result.Error })
             : Ok(new { message = "Department deactivated successfully" });
     }
+    /// <summary>Activates the specified department.</summary>
     [HttpPost("{id:guid}/activate")]
     [Authorize(Policy = PermissionConstants.Organization.DepartmentsActivate)]
     public async Task<IActionResult> Activate(

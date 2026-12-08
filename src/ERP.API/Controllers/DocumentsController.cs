@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Manages uploaded documents and their links to business records.</summary>
 [ApiController]
 [Route("api/v1/documents")]
 [Authorize]
@@ -20,6 +21,7 @@ public sealed class DocumentsController : ControllerBase
         _service = service;
     }
 
+    /// <summary>Stores an uploaded file and its document metadata.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Documents.Upload)]
     [RequestSizeLimit(10 * 1024 * 1024)]
@@ -74,6 +76,7 @@ public sealed class DocumentsController : ControllerBase
         }
     }
 
+    /// <summary>Lists document records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Documents.Read)]
     public async Task<IActionResult> GetAll(
@@ -97,6 +100,7 @@ public sealed class DocumentsController : ControllerBase
         }
     }
 
+    /// <summary>Returns one document by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Documents.Read)]
     public async Task<IActionResult> GetById(
@@ -117,6 +121,7 @@ public sealed class DocumentsController : ControllerBase
         }
     }
 
+    /// <summary>Updates the specified document.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Documents.Update)]
     public async Task<IActionResult> Update(
@@ -138,6 +143,7 @@ public sealed class DocumentsController : ControllerBase
         }
     }
 
+    /// <summary>Returns the content stream of the specified document.</summary>
     [HttpGet("{id:guid}/content")]
     [Authorize(Policy = PermissionConstants.Documents.Read)]
     public async Task<IActionResult> Download(
@@ -167,6 +173,7 @@ public sealed class DocumentsController : ControllerBase
         }
     }
 
+    /// <summary>Deletes the specified document when its lifecycle rules allow it.</summary>
     [HttpDelete("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Documents.Delete)]
     public async Task<IActionResult> Delete(
@@ -187,6 +194,7 @@ public sealed class DocumentsController : ControllerBase
         }
     }
 
+    /// <summary>Links the document to a supported business record.</summary>
     [HttpPost("{id:guid}/associations")]
     [Authorize(Policy = PermissionConstants.Documents.Associate)]
     public async Task<IActionResult> AddAssociation(
@@ -219,6 +227,7 @@ public sealed class DocumentsController : ControllerBase
         }
     }
 
+    /// <summary>Removes a document link from the specified business record.</summary>
     [HttpDelete("{id:guid}/associations/{associationId:guid}")]
     [Authorize(Policy = PermissionConstants.Documents.Associate)]
     public async Task<IActionResult> RemoveAssociation(

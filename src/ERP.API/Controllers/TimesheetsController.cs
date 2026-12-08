@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ERP.API.Controllers;
 
+/// <summary>Manages employee timesheets and their submission and approval lifecycle.</summary>
 [ApiController]
 [Route("api/v1/timesheets")]
 [Authorize]
@@ -20,6 +21,7 @@ public sealed class TimesheetsController : ControllerBase
         _service = service;
     }
 
+    /// <summary>Creates a timesheet from the supplied request.</summary>
     [HttpPost]
     [Authorize(Policy = PermissionConstants.Operations.TimesheetsCreate)]
     public async Task<IActionResult> Create(
@@ -40,6 +42,7 @@ public sealed class TimesheetsController : ControllerBase
             result.Data);
     }
 
+    /// <summary>Lists timesheet records using the supported filters, sorting, and pagination.</summary>
     [HttpGet]
     [Authorize(Policy = PermissionConstants.Operations.TimesheetsRead)]
     public async Task<IActionResult> GetAll(
@@ -57,6 +60,7 @@ public sealed class TimesheetsController : ControllerBase
         return Ok(await _service.GetAllAsync(query, ct));
     }
 
+    /// <summary>Returns one timesheet by its identifier.</summary>
     [HttpGet("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Operations.TimesheetsRead)]
     public async Task<IActionResult> GetById(
@@ -71,6 +75,7 @@ public sealed class TimesheetsController : ControllerBase
         return Ok(result.Data);
     }
 
+    /// <summary>Updates the specified timesheet.</summary>
     [HttpPut("{id:guid}")]
     [Authorize(Policy = PermissionConstants.Operations.TimesheetsUpdate)]
     public async Task<IActionResult> Update(
@@ -89,6 +94,7 @@ public sealed class TimesheetsController : ControllerBase
             : Ok(result.Data);
     }
 
+    /// <summary>Submits the timesheet for review.</summary>
     [HttpPost("{id:guid}/submit")]
     [Authorize(Policy = PermissionConstants.Operations.TimesheetsSubmit)]
     public async Task<IActionResult> Submit(
@@ -105,6 +111,7 @@ public sealed class TimesheetsController : ControllerBase
             : Ok(result.Data);
     }
 
+    /// <summary>Approves the submitted timesheet.</summary>
     [HttpPost("{id:guid}/approve")]
     [Authorize(Policy = PermissionConstants.Operations.TimesheetsReview)]
     public async Task<IActionResult> Approve(
@@ -121,6 +128,7 @@ public sealed class TimesheetsController : ControllerBase
             : Ok(result.Data);
     }
 
+    /// <summary>Rejects the submitted timesheet with the supplied reason.</summary>
     [HttpPost("{id:guid}/reject")]
     [Authorize(Policy = PermissionConstants.Operations.TimesheetsReview)]
     public async Task<IActionResult> Reject(

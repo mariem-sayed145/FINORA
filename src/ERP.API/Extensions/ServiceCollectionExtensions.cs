@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.IO;
 using ERP.API.HealthChecks;
 using Microsoft.OpenApi.Models;
 
@@ -18,6 +19,13 @@ public static class ServiceCollectionExtensions
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(options =>
         {
+            foreach (var xmlFile in new[] { "ERP.API.xml", "ERP.Application.xml" })
+            {
+                var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+
+                if (File.Exists(xmlPath))
+                    options.IncludeXmlComments(xmlPath);
+            }
             options.SwaggerDoc("v1", new OpenApiInfo
             {
                 Title = "FINORA API",
@@ -60,4 +68,6 @@ public static class ServiceCollectionExtensions
 
         return services;
     }
+
+    
 }
