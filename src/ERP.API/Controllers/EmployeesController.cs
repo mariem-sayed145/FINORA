@@ -1,5 +1,6 @@
 using ERP.Application.Abstractions.Identity;
 using ERP.Application.DTOs.Organization;
+using ERP.Application.Common.Errors;
 using ERP.Application.Services.Interfaces.Organization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -81,5 +82,27 @@ public class EmployeesController : ControllerBase
     {
         var result = await _employeeService.ActivateAsync(id, cancellationToken);
         return result.IsFailure ? BadRequest(new { error = result.Error }) : Ok();
+    }
+
+    /// <summary>Lists open tasks for an employee visible to HR or to their direct manager.</summary>
+    [HttpGet("{id:guid}/open-tasks")]
+    [Authorize(Policy = PermissionConstants.Organization.EmployeesRead)]
+    [Authorize(Policy = PermissionConstants.Operations.TasksRead)]
+    public async Task<IActionResult> GetOpenTasks(
+        Guid id, [FromQuery] GetEmployeeOpenTasksQueryDto query, CancellationToken cancellationToken)
+    {
+        if (query.PageNumber < 1 || query.PageSize is < 1 or > GetEmployeeOpenTasksQueryDto.MaximumPageSize)
+            return BadRequest(new { error = "INVALID_PAGINATION" });
+        if (!new[] { "deadline", "priority" }.Contains(query.SortBy, StringComparer.OrdinalIgnoreCase))
+            return BadRequest(new { error = "INVALID_SORT" });
+
+        var result = await _employeeService.GetOpenTasksAsync(id, query, cancellationToken);
+        if (result.IsSuccess)
+            return Ok(result.Data);
+        if (result.Error == EmployeeErrors.Forbidden)
+            return Forbid();
+        if (result.Error == EmployeeErrors.NotFound)
+            return NotFound(new { error = result.Error });
+        return BadRequest(new { error = result.Error });
     }
 }

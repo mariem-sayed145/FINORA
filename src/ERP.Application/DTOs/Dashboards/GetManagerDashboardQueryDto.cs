@@ -3,8 +3,7 @@ namespace ERP.Application.DTOs.Dashboards;
 public sealed class GetManagerDashboardQueryDto
 {
     /// <summary>
-    /// Temporary: the manager whose dashboard is requested.
-    /// TODO(auth): remove once authentication exists; the id will come from the signed-in user.
+    /// Manager employee id after the API controller has constrained it to the caller or an oversight role.
     /// </summary>
     public Guid? EmployeeId { get; init; }
 }

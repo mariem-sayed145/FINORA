@@ -120,3 +120,16 @@ dotnet test
 ```powershell
 dotnet run --project src/ERP.API
 ```
+
+
+## Run Frontend
+
+The React frontend is a separate project in `frontend/`. Start the API first, then run:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+The frontend runs at `http://localhost:5173` and proxies API calls to `http://localhost:5290` by default. See [frontend/README.md](frontend/README.md) for configuration and build details.

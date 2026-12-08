@@ -92,6 +92,11 @@ public static class PermissionConstants
         public const string TimesheetsReview = "Operations.Timesheets.Review";
     }
 
+    public static class Performance
+    {
+        public const string Read = "Performance.Read";
+    }
+
     public static class Documents
     {
         public const string Read = "Documents.Read";
@@ -145,6 +150,7 @@ public static class PermissionConstants
 
     public static class Reports
     {
+        public const string Generate = "Reports.Generate";
         public const string RevenueRead = "Reports.Revenue.Read";
         public const string ExpensesRead = "Reports.Expenses.Read";
         public const string ProfitAndLossRead = "Reports.ProfitAndLoss.Read";
@@ -153,6 +159,20 @@ public static class PermissionConstants
         public const string FinancialKpisRead = "Reports.FinancialKpis.Read";
         public const string AccountsReceivableRead = "Reports.AccountsReceivable.Read";
         public const string OperationalKpisRead = "Reports.OperationalKpis.Read";
+    }
+
+    public static class Ai
+    {
+        /// <summary>Allows submitting financial analysis requests.</summary>
+        public const string FinancialAnalysisRequest = "Ai.FinancialAnalysis.Request";
+        /// <summary>Allows submitting expense anomaly detection requests.</summary>
+        public const string AnomalyDetectionRequest = "Ai.AnomalyDetection.Request";
+        /// <summary>Allows submitting cash-flow forecast requests.</summary>
+        public const string CashFlowForecastRequest = "Ai.CashFlowForecast.Request";
+        /// <summary>Allows submitting report summary requests.</summary>
+        public const string ReportSummaryRequest = "Ai.ReportSummary.Request";
+        /// <summary>Allows reading the caller's AI jobs and results.</summary>
+        public const string Read = "Ai.Read";
     }
 
     public static class Dashboards
@@ -252,6 +272,7 @@ public static class PermissionConstants
         Operations.TimesheetsUpdate,
         Operations.TimesheetsSubmit,
         Operations.TimesheetsReview,
+        Performance.Read,
 
         // Documents (5)
         Documents.Read,
@@ -295,6 +316,7 @@ public static class PermissionConstants
 
         // Reports (8)
         Reports.RevenueRead,
+        Reports.Generate,
         Reports.ExpensesRead,
         Reports.ProfitAndLossRead,
         Reports.CashFlowRead,
@@ -302,6 +324,13 @@ public static class PermissionConstants
         Reports.FinancialKpisRead,
         Reports.AccountsReceivableRead,
         Reports.OperationalKpisRead,
+
+        // AI (5)
+        Ai.FinancialAnalysisRequest,
+        Ai.AnomalyDetectionRequest,
+        Ai.CashFlowForecastRequest,
+        Ai.ReportSummaryRequest,
+        Ai.Read,
 
         // Dashboards (4)
         Dashboards.ManagementRead,

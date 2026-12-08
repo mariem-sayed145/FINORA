@@ -1,4 +1,6 @@
 using System.Linq.Expressions;
+using ERP.Application.Abstractions.Identity;
+using ERP.Application.Common.Errors;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Organization;
@@ -12,13 +14,16 @@ public class EmployeeService : IEmployeeService
 {
     private readonly IEmployeeRepository _employeeRepository;
     private readonly IDepartmentRepository _departmentRepository;
+    private readonly ICurrentUser _currentUser;
 
     public EmployeeService(
         IEmployeeRepository employeeRepository,
-        IDepartmentRepository departmentRepository)
+        IDepartmentRepository departmentRepository,
+        ICurrentUser currentUser)
     {
         _employeeRepository = employeeRepository;
         _departmentRepository = departmentRepository;
+        _currentUser = currentUser;
     }
 
     public async Task<PaginatedList<EmployeeDto>> GetAllAsync(
@@ -218,6 +223,38 @@ public class EmployeeService : IEmployeeService
         await _employeeRepository.SaveChangesAsync(cancellationToken);
 
         return Result.Success;
+    }
+
+    public async Task<GenericResult<PaginatedList<TaskSummaryDto>>> GetOpenTasksAsync(
+        Guid employeeId, GetEmployeeOpenTasksQueryDto query, CancellationToken cancellationToken = default)
+    {
+        Guid? managerId = null;
+        if (_currentUser is not { IsAuthenticated: true })
+            return GenericResult<PaginatedList<TaskSummaryDto>>.Failure(EmployeeErrors.Forbidden);
+
+        if (_currentUser.IsInRole(RoleConstants.Manager) && _currentUser.EmployeeId.HasValue)
+            managerId = _currentUser.EmployeeId.Value;
+        else if (!_currentUser.IsInRole(RoleConstants.HR))
+            return GenericResult<PaginatedList<TaskSummaryDto>>.Failure(EmployeeErrors.Forbidden);
+
+        var page = await _employeeRepository.GetOpenTasksAsync(
+            employeeId, managerId, query.PageNumber, query.PageSize,
+            query.SortBy, query.Descending, cancellationToken);
+        if (page is null)
+            return GenericResult<PaginatedList<TaskSummaryDto>>.Failure(EmployeeErrors.NotFound);
+
+        var result = new PaginatedList<TaskSummaryDto>(page.Items.Select(row => new TaskSummaryDto
+        {
+            TaskId = row.TaskId,
+            Title = row.Title,
+            AssignmentId = row.AssignmentId,
+            AssignmentName = row.AssignmentName,
+            Status = row.Status.ToString(),
+            Priority = row.Priority.ToString(),
+            Deadline = row.DueAt.HasValue ? DateOnly.FromDateTime(row.DueAt.Value) : null
+        }).ToList(), page.TotalCount, page.PageNumber, page.PageSize);
+
+        return GenericResult<PaginatedList<TaskSummaryDto>>.Success(result);
     }
 
     private static EmployeeDto Map(Employee e) => new(

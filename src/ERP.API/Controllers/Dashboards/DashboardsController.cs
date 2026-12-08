@@ -25,7 +25,7 @@ public class DashboardsController : ControllerBase
 
     /// <summary>
     /// E180 - CEO / Management dashboard.
-    /// TODO(auth): restrict to the Management role / "Dashboards.Management.Read" permission once authentication is added.
+    /// Requires the management dashboard permission through the authorization policy.
     /// </summary>
     [HttpGet("management")]
     [Authorize(Policy = PermissionConstants.Dashboards.ManagementRead)]
@@ -47,7 +47,7 @@ public class DashboardsController : ControllerBase
 
     /// <summary>
     /// E181 - Finance dashboard.
-    /// TODO(auth): restrict to the Finance role / "Dashboards.Finance.Read" permission once authentication is added.
+    /// Requires the finance dashboard permission through the authorization policy.
     /// </summary>
     [HttpGet("finance")]
     [Authorize(Policy = PermissionConstants.Dashboards.FinanceRead)]

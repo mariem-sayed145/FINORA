@@ -15,6 +15,22 @@ public sealed class UserNotificationRepository : IUserNotificationRepository
         _context = context;
     }
 
+    public async Task CreateAsync(Notification notification, IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+    {
+        var now = notification.CreatedAt;
+        notification.UserNotifications = userIds.Distinct().Select(userId => new UserNotification
+        {
+            Id = Guid.NewGuid(),
+            NotificationId = notification.Id,
+            UserId = userId,
+            IsRead = false,
+            CreatedAt = now
+        }).ToList();
+
+        _context.Notifications.Add(notification);
+        await _context.SaveChangesAsync(ct);
+    }
+
     public async Task<PaginatedList<UserNotification>> GetPagedForUserAsync(
         Guid userId,
         int pageNumber,

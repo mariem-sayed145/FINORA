@@ -1,19 +1,70 @@
 using ERP.Application.Common.Models;
+using ERP.Application.Abstractions.Notifications;
 using ERP.Application.DTOs.Notifications;
 using ERP.Application.Repositories.Notifications;
 using ERP.Application.Services.Interfaces.Notifications;
 using ERP.Domain.Entities.Notifications;
+using Microsoft.Extensions.Logging;
 
 namespace ERP.Application.Services.Implementations.Notifications;
 
 public sealed class NotificationServices : INotificationServices
 {
     private readonly IUserNotificationRepository _repository;
+    private readonly IUserNotificationPublisher _publisher;
+    private readonly ILogger<NotificationServices> _logger;
 
     public NotificationServices(
-        IUserNotificationRepository repository)
+        IUserNotificationRepository repository,
+        IUserNotificationPublisher publisher,
+        ILogger<NotificationServices> logger)
     {
         _repository = repository;
+        _publisher = publisher;
+        _logger = logger;
+    }
+
+    public async Task CreateAndPublishAsync(
+        string type, string title, string message, string? relatedEntityType,
+        Guid? relatedEntityId, IReadOnlyCollection<Guid> userIds, CancellationToken ct = default)
+    {
+        var recipients = userIds.Where(userId => userId != Guid.Empty).Distinct().ToArray();
+        if (recipients.Length == 0)
+            return;
+
+        var notification = new Notification
+        {
+            Id = Guid.NewGuid(),
+            Type = type,
+            Title = title,
+            Message = message,
+            RelatedEntityType = relatedEntityType,
+            RelatedEntityId = relatedEntityId,
+            CreatedAt = DateTime.UtcNow
+        };
+        await _repository.CreateAsync(notification, recipients, ct);
+
+        foreach (var userId in recipients)
+        {
+            try
+            {
+                await _publisher.PublishAsync(userId, new NotificationDto
+                {
+                    Id = notification.Id,
+                    Type = notification.Type,
+                    Title = notification.Title,
+                    Message = notification.Message,
+                    RelatedEntityType = notification.RelatedEntityType,
+                    RelatedEntityId = notification.RelatedEntityId,
+                    CreatedAt = notification.CreatedAt,
+                    IsRead = false
+                }, ct);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                _logger.LogWarning(exception, "Realtime delivery failed for notification {NotificationId}.", notification.Id);
+            }
+        }
     }
 
     public async Task<PaginatedList<NotificationDto>> GetAllAsync(

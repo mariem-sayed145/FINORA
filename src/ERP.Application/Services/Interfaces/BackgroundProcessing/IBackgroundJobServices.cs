@@ -15,6 +15,10 @@ namespace ERP.Application.Services.Interfaces.BackgroundProcessing;
 /// </remarks>
 public interface IBackgroundJobServices
 {
+    Task<GenericResult<JobDto>> EnqueueAsync(
+        Guid userId, string jobType, string payload, string? correlationId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Lists the caller's jobs with filtering and pagination (E191).</summary>
     Task<PaginatedList<JobDto>> GetAllAsync(
         Guid userId,

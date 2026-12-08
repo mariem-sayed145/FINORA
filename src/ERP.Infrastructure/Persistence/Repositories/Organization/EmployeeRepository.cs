@@ -1,5 +1,7 @@
 using ERP.Application.Repositories.Organization;
+using ERP.Application.Common.Models;
 using ERP.Domain.Entities.Organization;
+using ERP.Domain.Enums;
 using ERP.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
 
@@ -78,5 +80,48 @@ public class EmployeeRepository : GenericRepository<Employee>, IEmployeeReposito
         }
 
         return true; // حماية من loop لا نهائي
+    }
+
+    public async Task<PaginatedList<EmployeeOpenTaskRow>?> GetOpenTasksAsync(
+        Guid employeeId, Guid? managerId, int pageNumber, int pageSize,
+        string sortBy, bool descending, CancellationToken cancellationToken = default)
+    {
+        var employeeQuery = _context.Employees.AsNoTracking()
+            .Where(employee => employee.Id == employeeId && !employee.IsDeleted);
+        if (managerId.HasValue)
+            employeeQuery = employeeQuery.Where(employee => employee.ManagerId == managerId.Value);
+
+        if (!await employeeQuery.AnyAsync(cancellationToken))
+            return null;
+
+        var tasks = _context.TaskItems.AsNoTracking()
+            .Where(task => task.AssigneeId == employeeId &&
+                           task.Status != ERP.Domain.Enums.TaskStatus.Completed &&
+                           task.Status != ERP.Domain.Enums.TaskStatus.Cancelled);
+        if (managerId.HasValue)
+            tasks = tasks.Where(task => task.Assignment.ManagerId == managerId.Value);
+
+        var totalCount = await tasks.CountAsync(cancellationToken);
+        IOrderedQueryable<ERP.Domain.Entities.Operations.TaskItem> ordered;
+        if (sortBy.Equals("priority", StringComparison.OrdinalIgnoreCase))
+        {
+            ordered = descending
+                ? tasks.OrderByDescending(task => task.Priority).ThenByDescending(task => task.Id)
+                : tasks.OrderBy(task => task.Priority).ThenBy(task => task.Id);
+        }
+        else
+        {
+            ordered = descending
+                ? tasks.OrderBy(task => task.DueAt == null).ThenByDescending(task => task.DueAt).ThenByDescending(task => task.Id)
+                : tasks.OrderBy(task => task.DueAt == null).ThenBy(task => task.DueAt).ThenBy(task => task.Id);
+        }
+
+        var rows = await ordered.Skip((pageNumber - 1) * pageSize).Take(pageSize)
+            .Select(task => new EmployeeOpenTaskRow(
+                task.Id, task.Title, task.AssignmentId, task.Assignment.Name,
+                task.Status, task.Priority, task.DueAt))
+            .ToListAsync(cancellationToken);
+
+        return new PaginatedList<EmployeeOpenTaskRow>(rows, totalCount, pageNumber, pageSize);
     }
 }

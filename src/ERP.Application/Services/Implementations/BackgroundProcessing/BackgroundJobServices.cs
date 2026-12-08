@@ -62,6 +62,29 @@ public sealed class BackgroundJobServices : IBackgroundJobServices
             page.PageSize);
     }
 
+    public async Task<GenericResult<JobDto>> EnqueueAsync(
+        Guid userId, string jobType, string payload, string? correlationId,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(jobType) || string.IsNullOrWhiteSpace(payload))
+            throw new ArgumentException("A job type and payload are required.");
+
+        var job = new BackgroundJob
+        {
+            Id = Guid.NewGuid(),
+            RequestedByUserId = userId,
+            JobType = jobType,
+            Status = Pending,
+            Payload = payload,
+            CorrelationId = correlationId,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _repository.AddAsync(job, cancellationToken);
+        await _repository.SaveChangesAsync(cancellationToken);
+        return GenericResult<JobDto>.Success(Map(job));
+    }
+
     /// <inheritdoc />
     public async Task<GenericResult<JobDto>> GetByIdAsync(
         Guid userId,

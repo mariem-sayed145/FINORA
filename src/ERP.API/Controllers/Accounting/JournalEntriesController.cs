@@ -185,6 +185,7 @@ public sealed class JournalEntriesController : ControllerBase
     private ActionResult ErrorResult(Result result) =>
         JournalEntryErrors.CodeOf(result.Error) switch
         {
+            IdempotencyErrors.AuthenticatedUserRequired => Unauthorized(result),
             IdempotencyErrors.KeyRequired or
             IdempotencyErrors.KeyInvalid or
             JournalEntryErrors.ReasonRequired => BadRequest(result),

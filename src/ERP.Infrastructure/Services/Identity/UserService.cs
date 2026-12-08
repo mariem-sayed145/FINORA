@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text.Json;
 using ERP.Application.Abstractions.Identity;
+using ERP.Application.Services.Interfaces.Notifications;
 using ERP.Application.Common.Models;
 using ERP.Application.Common.Results;
 using ERP.Application.DTOs.Identity;
@@ -13,6 +14,7 @@ using ERP.Infrastructure.Persistence.Context;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
 
 namespace ERP.Infrastructure.Services.Identity;
 
@@ -25,6 +27,8 @@ public class UserService : IUserService
     private readonly IUserSecurityCache? _securityCache;
     private readonly IAuditLogRepository? _auditLogRepository;
     private readonly ICurrentUser? _currentUser;
+    private readonly INotificationServices? _notificationServices;
+    private readonly ILogger<UserService>? _logger;
 
     public UserService(
         UserManager<ApplicationUser> userManager,
@@ -33,7 +37,9 @@ public class UserService : IUserService
         IRefreshTokenRepository? refreshTokenRepository = null,
         IUserSecurityCache? securityCache = null,
         IAuditLogRepository? auditLogRepository = null,
-        ICurrentUser? currentUser = null)
+        ICurrentUser? currentUser = null,
+        INotificationServices? notificationServices = null,
+        ILogger<UserService>? logger = null)
     {
         _userManager = userManager;
         _roleManager = roleManager;
@@ -42,6 +48,8 @@ public class UserService : IUserService
         _securityCache = securityCache;
         _auditLogRepository = auditLogRepository;
         _currentUser = currentUser;
+        _notificationServices = notificationServices;
+        _logger = logger;
     }
 
     public async Task<PaginatedList<UserDto>> GetAllAsync(
@@ -520,9 +528,102 @@ public class UserService : IUserService
             await tx.CommitAsync(cancellationToken);
 
         _securityCache?.InvalidateUser(user.Id);
+        await TryNotifyRoleChangeAsync(user, currentRoles, [targetRole.Name], cancellationToken);
 
         var roles = await _userManager.GetRolesAsync(user);
         return GenericResult<UserDto>.Success(MapUser(user, roles));
+    }
+
+    public async Task<Result> RemoveRoleAsync(
+        Guid userId, Guid roleId, CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.Users
+            .FirstOrDefaultAsync(candidate => candidate.Id == userId && !candidate.IsDeleted, cancellationToken);
+        if (user is null)
+            return Result.Failure("User not found");
+
+        var role = await _roleManager.FindByIdAsync(roleId.ToString());
+        if (role?.Name is null)
+            return Result.Failure("Role not found");
+
+        await using var transaction = await BeginSerializableTransactionAsync(cancellationToken);
+        var roles = (await _userManager.GetRolesAsync(user)).ToList();
+        if (!roles.Contains(role.Name, StringComparer.OrdinalIgnoreCase))
+        {
+            if (transaction is not null)
+                await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure("User role not found");
+        }
+
+        if (roles.Count <= 1)
+        {
+            if (transaction is not null)
+                await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure("Cannot remove the only assigned role");
+        }
+
+        if (string.Equals(role.Name, RoleConstants.Admin, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase) &&
+            !await HasOtherActiveAdminAsync(userId, cancellationToken))
+        {
+            if (transaction is not null)
+                await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure("Cannot remove Admin role from the last active Admin");
+        }
+
+        var removeResult = await _userManager.RemoveFromRoleAsync(user, role.Name);
+        if (!removeResult.Succeeded)
+        {
+            if (transaction is not null)
+                await transaction.RollbackAsync(cancellationToken);
+            return Result.Failure(string.Join(", ", removeResult.Errors.Select(error => error.Description)));
+        }
+
+        if (_refreshTokenRepository is not null)
+            await _refreshTokenRepository.RevokeAllForUserAsync(user.Id, cancellationToken);
+
+        var remainingRoles = roles.Where(name => !string.Equals(name, role.Name, StringComparison.OrdinalIgnoreCase)).ToArray();
+        await TryWriteAuditAsync("UserRoleRemoved", user.Id.ToString(),
+            new { Roles = roles }, new { Roles = remainingRoles }, cancellationToken);
+        await PersistChangesAsync(cancellationToken);
+
+        if (transaction is not null)
+            await transaction.CommitAsync(cancellationToken);
+
+        _securityCache?.InvalidateUser(user.Id);
+        await TryNotifyRoleChangeAsync(user, roles, remainingRoles, cancellationToken);
+        return Result.Success;
+    }
+
+    private async Task TryNotifyRoleChangeAsync(
+        ApplicationUser changedUser, IReadOnlyCollection<string> oldRoles,
+        IReadOnlyCollection<string> newRoles, CancellationToken cancellationToken)
+    {
+        if (_notificationServices is null)
+            return;
+
+        try
+        {
+            var administrators = await _userManager.GetUsersInRoleAsync(RoleConstants.Admin);
+            var recipients = administrators
+                .Where(user => !user.IsDeleted && string.Equals(user.Status, "Active", StringComparison.OrdinalIgnoreCase))
+                .Select(user => user.Id)
+                .Append(changedUser.Id)
+                .Distinct()
+                .ToArray();
+            await _notificationServices.CreateAndPublishAsync(
+                "PermissionChanged",
+                "User roles changed",
+                $"The assigned roles changed from [{string.Join(", ", oldRoles)}] to [{string.Join(", ", newRoles)}].",
+                nameof(ApplicationUser),
+                changedUser.Id,
+                recipients,
+                cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _logger?.LogWarning(exception, "Role-change notification could not be persisted for user {UserId}.", changedUser.Id);
+        }
     }
 
     protected virtual async Task<IDbContextTransaction?> BeginSerializableTransactionAsync(

@@ -73,4 +73,8 @@ public interface IReportRepository
         Guid? employeeId,
         DateTime nowUtc,
         CancellationToken cancellationToken = default);
+
+    Task<EmployeePerformanceRow?> GetEmployeePerformanceAsync(
+        Guid managerId, Guid employeeId, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default);
 }

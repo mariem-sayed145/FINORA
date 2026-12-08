@@ -423,4 +423,45 @@ public class ReportRepository : IReportRepository
             .ThenBy(row => row.Name, StringComparer.Ordinal)
             .ToList();
     }
+
+    /// <summary>Aggregates completed task and approved timesheet metrics for an employee in a manager's team.</summary>
+    /// <param name="managerId">Manager whose team limits the data scope.</param>
+    /// <param name="employeeId">Employee to summarize.</param>
+    /// <param name="from">Inclusive period start date.</param>
+    /// <param name="to">Inclusive period end date.</param>
+    /// <param name="cancellationToken">Cancels the query.</param>
+    /// <returns>The employee metrics, or <see langword="null"/> when the employee is outside that manager's team.</returns>
+    public async Task<EmployeePerformanceRow?> GetEmployeePerformanceAsync(
+        Guid managerId, Guid employeeId, DateOnly from, DateOnly to,
+        CancellationToken cancellationToken = default)
+    {
+        var fromUtc = from.ToDateTime(TimeOnly.MinValue);
+        var toExclusiveUtc = to.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var tasks = _context.TaskItems.AsNoTracking().Where(task =>
+            task.AssigneeId == employeeId && task.Assignment.ManagerId == managerId);
+
+        if (!await _context.Employees.AsNoTracking().AnyAsync(employee => employee.Id == employeeId, cancellationToken))
+            return null;
+
+        // Hide employees outside the manager's assignment scope (including employees with no team task).
+        if (!await tasks.AnyAsync(cancellationToken))
+            return null;
+
+        var completed = await tasks.Where(task => task.Status == TaskStatus.Completed &&
+                task.CompletedAt >= fromUtc && task.CompletedAt < toExclusiveUtc)
+            .Select(task => new { task.DueAt, task.CompletedAt })
+            .ToListAsync(cancellationToken);
+        var overdue = await tasks.CountAsync(task => task.DueAt != null && task.DueAt < toExclusiveUtc &&
+            (task.Status != TaskStatus.Completed || task.CompletedAt > task.DueAt) &&
+            task.Status != TaskStatus.Cancelled, cancellationToken);
+        var hours = await _context.Timesheets.AsNoTracking()
+            .Where(sheet => sheet.EmployeeId == employeeId && sheet.Status == TimesheetStatus.Approved &&
+                sheet.WorkDate >= from && sheet.WorkDate <= to &&
+                sheet.TaskItem.Assignment.ManagerId == managerId)
+            .SumAsync(sheet => (decimal?)sheet.Hours, cancellationToken) ?? 0m;
+
+        return new EmployeePerformanceRow(employeeId, completed.Count,
+            completed.Count(item => item.DueAt is not null && item.CompletedAt <= item.DueAt),
+            overdue, hours);
+    }
 }

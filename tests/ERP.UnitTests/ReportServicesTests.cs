@@ -565,6 +565,56 @@ public class ReportServicesTests
         Assert.Equal(3, report.Workload[0].OpenTasks);
     }
 
+    [Fact]
+    public async Task Employee_performance_is_manager_scoped_and_maps_rates_and_hours()
+    {
+        var managerId = Guid.NewGuid();
+        var employeeId = Guid.NewGuid();
+        var repository = new FakeReportRepository
+        {
+            EmployeePerformance = new EmployeePerformanceRow(employeeId, 8, 6, 2, 14.5m)
+        };
+        var service = CreateService(repository, currentUser: new TestManagerUser(managerId));
+
+        var result = await service.GetEmployeePerformanceAsync(employeeId, From, To);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(employeeId, result.Data!.EmployeeId);
+        Assert.Equal(8, result.Data.CompletedTasks);
+        Assert.Equal(75m, result.Data.OnTimeRate);
+        Assert.Equal(2, result.Data.OverdueTasks);
+        Assert.Equal(14.5m, result.Data.LoggedHours);
+        Assert.Equal(managerId, repository.LastPerformanceManagerId);
+        Assert.Equal(employeeId, repository.LastPerformanceEmployeeId);
+        Assert.Equal(From, repository.LastPerformanceFrom);
+        Assert.Equal(To, repository.LastPerformanceTo);
+    }
+
+    [Fact]
+    public async Task Employee_performance_rejects_non_manager_before_querying_data()
+    {
+        var repository = new FakeReportRepository();
+
+        var result = await CreateService(repository)
+            .GetEmployeePerformanceAsync(Guid.NewGuid(), From, To);
+
+        Assert.Equal(ReportErrors.Forbidden, result.Error);
+        Assert.Null(repository.LastPerformanceEmployeeId);
+    }
+
+    [Fact]
+    public async Task Employee_performance_rejects_invalid_and_overlong_periods()
+    {
+        var service = CreateService(new FakeReportRepository(), currentUser: new TestManagerUser(Guid.NewGuid()));
+
+        var reversed = await service.GetEmployeePerformanceAsync(Guid.NewGuid(), To, From);
+        var tooLong = await service.GetEmployeePerformanceAsync(
+            Guid.NewGuid(), new DateOnly(2020, 1, 1), new DateOnly(2026, 1, 1));
+
+        Assert.Equal(ReportErrors.InvalidPeriod, reversed.Error);
+        Assert.Equal(ReportErrors.InvalidPeriod, tooLong.Error);
+    }
+
     // -------------------------------------------------------------- helpers
 
     private static ReceivableInvoiceRow Invoice(string number, DateOnly dueDate, decimal total, decimal paid = 0m)
@@ -579,7 +629,8 @@ public class ReportServicesTests
         decimal outstanding = 0m,
         decimal overdue = 0m,
         bool employeeExists = true,
-        OperationalSnapshot? snapshot = null)
+        OperationalSnapshot? snapshot = null,
+        ICurrentUser? currentUser = null)
     {
         var dashboard = new Mock<IDashboardRepository>();
         dashboard
@@ -597,7 +648,7 @@ public class ReportServicesTests
                 It.IsAny<DateOnly>(), It.IsAny<DateOnly>(), It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(snapshot ?? new OperationalSnapshot(0, 0, 0, 0, 0));
 
-        return new ReportServices(repository, dashboard.Object, new FixedTimeProvider(Now), new TestAdminUser());
+        return new ReportServices(repository, dashboard.Object, new FixedTimeProvider(Now), currentUser ?? new TestAdminUser());
     }
 
     private sealed class TestAdminUser : ICurrentUser
@@ -618,6 +669,19 @@ public class ReportServicesTests
         public override DateTimeOffset GetUtcNow() => now;
     }
 
+    private sealed class TestManagerUser(Guid employeeId) : ICurrentUser
+    {
+        public Guid? UserId => Guid.NewGuid();
+        public Guid? EmployeeId => employeeId;
+        public string? Email => "manager@finora.local";
+        public IReadOnlyList<string> Roles => [RoleConstants.Manager];
+        public IReadOnlyList<string> Permissions => PermissionConstants.All;
+        public bool IsAuthenticated => true;
+        public bool MustChangePassword => false;
+        public bool HasPermission(string permission) => true;
+        public bool IsInRole(string role) => string.Equals(role, RoleConstants.Manager, StringComparison.OrdinalIgnoreCase);
+    }
+
     private sealed class FakeReportRepository : IReportRepository
     {
         public IReadOnlyList<LedgerSourceTotal> Ledger { get; init; } = [];
@@ -631,6 +695,11 @@ public class ReportServicesTests
         public decimal ReceivableBalance { get; init; }
         public OperationalSnapshot FilteredSnapshot { get; init; } = new(0, 0, 0, 0, 0);
         public IReadOnlyList<WorkloadRow> Workload { get; init; } = [];
+        public EmployeePerformanceRow? EmployeePerformance { get; init; }
+        public Guid? LastPerformanceManagerId { get; private set; }
+        public Guid? LastPerformanceEmployeeId { get; private set; }
+        public DateOnly? LastPerformanceFrom { get; private set; }
+        public DateOnly? LastPerformanceTo { get; private set; }
 
         public Task<IReadOnlyList<ReceivableInvoiceRow>> GetOpenInvoicesAsync(
             DateOnly asOf, Guid? clientId, CancellationToken cancellationToken = default)
@@ -677,5 +746,16 @@ public class ReportServicesTests
         public Task<CollectionFigures> GetCollectionFiguresAsync(
             DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
             => Task.FromResult(Collection);
+
+        public Task<EmployeePerformanceRow?> GetEmployeePerformanceAsync(
+            Guid managerId, Guid employeeId, DateOnly from, DateOnly to,
+            CancellationToken cancellationToken = default)
+        {
+            LastPerformanceManagerId = managerId;
+            LastPerformanceEmployeeId = employeeId;
+            LastPerformanceFrom = from;
+            LastPerformanceTo = to;
+            return Task.FromResult(EmployeePerformance);
+        }
     }
 }

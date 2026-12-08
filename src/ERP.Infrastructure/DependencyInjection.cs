@@ -2,6 +2,7 @@ using ERP.Application.Abstractions.Identity;
 using ERP.Application.Common.Idempotency;
 
 using ERP.Application.Repositories.Accounting;
+using ERP.Application.Repositories.AI;
 using ERP.Application.Repositories.Audit;
 using ERP.Application.Repositories.BackgroundProcessing;
 using ERP.Application.Repositories.Billing;
@@ -24,6 +25,7 @@ using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Interceptors;
 
 using ERP.Infrastructure.Persistence.Repositories.Accounting;
+using ERP.Infrastructure.Persistence.Repositories.AI;
 using ERP.Infrastructure.Persistence.Repositories.Audit;
 using ERP.Infrastructure.Persistence.Repositories.BackgroundProcessing;
 using ERP.Infrastructure.Persistence.Repositories.Billing;
@@ -39,6 +41,9 @@ using ERP.Infrastructure.Persistence.Repositories.Services;
 
 using ERP.Infrastructure.Persistence.Seeding;
 using ERP.Infrastructure.Services.Documents;
+using ERP.Application.Abstractions.AI;
+using ERP.Infrastructure.Services.AI;
+using ERP.Infrastructure.Services.BackgroundProcessing;
 using ERP.Infrastructure.Services.Identity;
 
 using Microsoft.AspNetCore.Identity;
@@ -142,6 +147,9 @@ public static class DependencyInjection
 
         // Background Processing
         services.AddScoped<IBackgroundJobRepository, BackgroundJobRepository>();
+        services.AddScoped<IAiRequestRepository, AiRequestRepository>();
+        services.AddHostedService<ReportGenerationWorker>();
+        services.AddHttpClient<IGeminiTextGenerator, GeminiTextGenerator>();
 
         // Organization
         services.AddScoped<IDepartmentRepository, DepartmentRepository>();

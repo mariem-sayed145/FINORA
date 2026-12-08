@@ -6,6 +6,7 @@ using ERP.Application.Mapping.Expenses;
 using ERP.Application.Mapping.Services;
 
 using ERP.Application.Services.Implementations.Accounting;
+using ERP.Application.Services.Implementations.AI;
 using ERP.Application.Services.Implementations.Audit;
 using ERP.Application.Services.Implementations.BackgroundProcessing;
 using ERP.Application.Services.Implementations.Billing;
@@ -19,6 +20,7 @@ using ERP.Application.Services.Implementations.Reports;
 using ERP.Application.Services.Implementations.Services;
 
 using ERP.Application.Services.Interfaces.Accounting;
+using ERP.Application.Services.Interfaces.AI;
 using ERP.Application.Services.Interfaces.Audit;
 using ERP.Application.Services.Interfaces.BackgroundProcessing;
 using ERP.Application.Services.Interfaces.Billing;
@@ -86,6 +88,7 @@ public static class DependencyInjection
 
         // Notifications
         services.AddScoped<INotificationServices, NotificationServices>();
+        services.AddScoped<IAiRequestServices, AiRequestServices>();
 
         // Organization
         services.AddScoped<IDepartmentService, DepartmentService>();

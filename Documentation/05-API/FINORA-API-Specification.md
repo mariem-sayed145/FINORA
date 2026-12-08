@@ -10,7 +10,7 @@
 | Source of truth | Document 1 — FINORA SRS v1.0 (Draft), which derives from FINORA BRD v1.0 |
 | Companion documents | Document 2 — FINORA Database Requirements Specification |
 | Output file | `FINORA-API-Specification.md` |
-| Scope | HTTP/JSON REST API and one SignalR hub of the FINORA backend. No implementation code (no C#, SQL, controllers, handlers). |
+| Scope | Target HTTP/JSON REST API and SignalR contract. §36 is a non-normative implementation-status snapshot; it does not change business requirements. |
 
 **Status legend (used throughout)**
 
@@ -34,9 +34,9 @@
 | # | Module | Section | HTTP endpoints |
 | -: | --- | --- | -: |
 | 1 | Authentication | 11 | 5 |
-| 2 | Users, Roles & Permissions | 12 | 15 |
-| 3 | Organization & Employees | 13 | 13 |
-| 4 | CRM (Leads, Opportunities, Clients, Activities) | 14 | 27 |
+| 2 | Users, Roles & Permissions | 12 | 16 |
+| 3 | Organization & Employees | 13 | 14 |
+| 4 | CRM (Leads, Opportunities, Clients, Activities) | 14 | 28 |
 | 5 | Contracts & Services | 15 | 22 |
 | 6 | Assignments & Tasks | 16 | 18 |
 | 7 | Documents | 17 | 8 |
@@ -52,7 +52,7 @@
 | 17 | Background Jobs | 28 | 4 |
 | 18 | AI | 29 | 7 |
 | 19 | Health & System (technical) | 30 | 4 |
-| | **Total HTTP endpoints** | | **205** |
+| | **Total HTTP endpoints** | | **208** |
 | | SignalR hubs (not REST) | 26 | 1 |
 
 **Capabilities that need no HTTP endpoint (N/A — Internal/Infrastructure)**
@@ -407,7 +407,12 @@ Roles are managed only by Admin (BRD). One user maps to at most one employee (SR
 - Resp: `200` `UserDto`
 - Errors: 403, 404, 422 · Idempotency: N/A · Concurrency: N/A
 
-> **TBD:** an admin "unlock" action for Locked accounts and an "update user" operation are not defined by the SRS. No endpoint is defined.
+> **TBD:** an admin "unlock" action for Locked accounts is not defined by the SRS. The implementation also exposes `PUT /api/v1/users/{id}`; see E206 and §36.
+
+**E206 · `PUT /api/v1/users/{id}`** — Update user account (implementation addition)
+- Auth: `Identity.Users.Update` · Request: `UpdateUserRequestDto`
+- Resp: `200` updated user; `404` when the user does not exist; validation errors return `400`.
+- This route is implemented but is not derived from a defined SRS requirement; retain it as an implementation extension unless product scope says otherwise.
 
 **E011 · `GET /api/v1/users/{id}/roles`** — List roles of a user
 - Roles: ADM · Permission: `Users.Read` · Scope: company-wide
@@ -415,11 +420,11 @@ Roles are managed only by Admin (BRD). One user maps to at most one employee (SR
 - Resp: `200` `RoleDto[]`
 - Errors: 403, 404 · Idempotency: N/A · Concurrency: N/A
 
-**E012 · `POST /api/v1/users/{id}/roles`** — Assign role
-- Roles: ADM (BRD) · Permission: `Users.AssignRole` · Scope: company-wide
+**E012 · `PUT /api/v1/users/{id}/roles`** — Replace assigned roles
+- Roles: ADM (BRD) · Permission: `Users.Update` · Scope: company-wide
 - SRS: SRS-FR-005, SRS-AUTHZ-009/010, SRS-AUTH-005
-- Request: `{"roleId":"guid"}`
-- Validation: the user and role exist. Assigning a second role is rejected until multi-role is approved (**TBD**, OQ-14).
+- Request: `{"roles":["Finance","Management"]}` (`AssignRolesRequestDto`)
+- Validation: the user exists and the requested roles are valid. This replaces the complete role set; multi-role policy remains an open decision (OQ-14).
 - Resp: `200` `UserDto`. The role is effective on the next permission evaluation. The change is audited and notifies the user and Admin (N-15). The `PermissionChanged` event is raised, and refresh tokens are revoked per SRS-AUTH-005.
 - Errors: 403, 404, 409 (already assigned), 422 (multi-role not allowed)
 - Idempotency: N/A (naturally idempotent) · Concurrency: N/A
@@ -475,7 +480,7 @@ The permission catalog and role mapping are **TBD** (SRS-TBD-03). The endpoints 
 - Resp: `200` `PagedList<PermissionDto>` `{id, name, module, description}`. The catalog contents are **TBD** (SRS-TBD-03).
 - Errors: 403 · Idempotency: N/A · Concurrency: N/A
 
-**E019 · `GET /api/v1/roles/{id}/permissions`** — Permissions of a role
+**E019 · `GET /api/v1/permissions/by-role/{roleId}`** — Permissions of a role
 - Roles: ADM · Permission: `Permissions.Read` · Scope: company-wide
 - SRS: SRS-FR-006
 - Resp: `200` `PermissionDto[]`
@@ -1898,7 +1903,7 @@ Common: Roles: any authenticated user · Scope: **recipient-specific (self)** ·
 
 ## 26. SignalR / Real-Time API
 
-This section describes a **SignalR hub**, not REST endpoints. It is separate from the 205 HTTP endpoints. SRS-API-012 requires one authenticated connection endpoint for notifications.
+This section describes a **SignalR hub**, not REST endpoints. It is separate from the HTTP endpoint inventory. SRS-API-012 requires one authenticated connection endpoint for notifications.
 
 | Item | Value |
 | --- | --- |
@@ -2040,11 +2045,12 @@ Jobs cover AI analysis, large report generation, cash-flow forecasting, anomaly 
 
 ## 29. AI APIs
 
-**AI is read-only and advisory (SRS-AI-009, BRU principle).** No AI endpoint creates, updates, or deletes invoices, payments, expenses, journal entries, clients, tasks, contracts, or any other business or financial state. The AI model has no tools or capabilities to read additional data or change state (SRS-AI-007). The AI provider and model are **TBD — AI Provider/Model** (SRS-TBD-06).
+**AI is read-only and advisory (SRS-AI-009, BRU principle).** No AI endpoint creates, updates, or deletes invoices, payments, expenses, journal entries, clients, tasks, contracts, or any other business or financial state. The Gemini model has no tools or capabilities to read additional data or change state (SRS-AI-007). The selected provider/model is Google Gemini `gemini-3.8-flash`. Its API key is supplied through the `Gemini:ApiKey` configuration key (for example, the `Gemini__ApiKey` environment variable); it must not be committed to source or settings files.
 
 **Processing flow (SRS §22.1):** authentication → authorization (permission to use AI and the analysis type) → determine the requester's data scope → retrieve trusted data → backend KPI/financial calculations → build structured AI context → AI model → response validation → response with facts separated from commentary.
 
 **Common behaviour**
+- **Provider configuration:** The implementation calls Google's Gemini Developer API `generateContent` endpoint using `gemini-3.8-flash`. Configure `Gemini__ApiKey` in the process environment or use an equivalent secret provider. If no key is configured, submission returns `503 AI_PROVIDER_UNAVAILABLE`. No OpenAI provider is included.
 - **Asynchronous.** All four capabilities run as background jobs (SRS §23, BRD §21 background operations). Submission returns `202 Accepted` with `JobAcceptedDto` `{jobId, type, status:"Queued", statusUrl}` and a `Location` header. A short synchronous wait for report summarization is **TBD**.
 - **Authorization.** Runs under the requesting user's authorization. The context contains only data that user may read (SRS-AI-002, SRS-AUTHZ-006). Roles: MGT and FIN (BRD); MGR is TBD. A request touching out-of-scope data fails with `403`, and the response never reveals the existence or values of restricted data (SRS-AI-005).
 - **Numeric integrity.** All financial figures come from backend calculations over trusted data. The model never computes or invents authoritative figures (SRS-AI-001, SRS-FR-076). Every number in the output must exist in the supplied context, or be a clearly marked estimate or forecast (SRS-AI-004). Free-text numbers not in context are stripped or flagged. Whether a failed validation **rejects** the result or **flags** it is **TBD** (SRS-AI-004). The result's `validation` block states the outcome.
@@ -2065,11 +2071,11 @@ Jobs cover AI analysis, large report generation, cash-flow forecasting, anomaly 
 ```
 
 - **Prompt-injection handling.** Free-text request fields (`question`) and data fields are treated as untrusted and delimited from instructions (SRS-AI-007). Outputs are sanitized before return.
-- **Failure behaviour (SRS-AI-006).** A provider timeout or error marks the job `Failed` with a clear `errorSummary`. There is no partial or fabricated result. The ERP is unaffected. The user may retry. N-17 is sent for background runs. Provider unavailability maps to SRS-ERR-503 (SRS-ERR-502 for an invalid upstream response) with `details[].code = AI_PROVIDER_UNAVAILABLE`. The error can surface synchronously only if the job cannot be queued.
-- **Audit (SRS-AI-010, SRS-AUD-002).** Every request is audited (user, type, scope summary, time). The persistence of AI results is **TBD** (SRS-AI-010, DB document §39). The result retention follows the job retention (**TBD**).
+- **Failure behaviour (SRS-AI-006).** A provider timeout or error after enqueueing marks the job `Failed` with `AI_PROVIDER_UNAVAILABLE` or `AI_PROVIDER_INVALID_RESPONSE`; there is no partial result. A missing API key is returned synchronously as `503 AI_PROVIDER_UNAVAILABLE`. N-17 notifications are not yet connected to the worker. Provider error details use the standard error contract when the envelope is implemented.
+- **Audit (SRS-AI-010, SRS-AUD-002).** Every request is recorded in `AIRequests` (user, type, provider/model, status, time, and failure summary); generated results are persisted in the associated background-job record. The result retention follows the job retention (**TBD**).
 - **Data minimization (SRS-AI-008).** Minimum necessary data is sent to the provider. The pseudonymization policy is **TBD** (OQ-07).
 
-Common for E195–E198: Idempotency: Optional (Recommendation, avoids duplicate jobs) · Concurrency: N/A · Common errors: 400, 403, 422, 503.
+Common for E195–E198: Idempotency: Optional (Recommendation, avoids duplicate jobs) · Concurrency: N/A. Request-shape and model-validation errors return `400`; once accepted, source-data or provider errors are reported in the job status/result rather than as a synchronous `422`.
 
 **E195 · `POST /api/v1/ai/financial-analysis`** — Request financial analysis
 - Roles: MGT, FIN (BRD) · Permission: `Ai.FinancialAnalysis.Request` · Scope: the requester's authorized data
@@ -2085,14 +2091,14 @@ Common for E195–E198: Idempotency: Optional (Recommendation, avoids duplicate 
 `analysisType` values are **TBD** (the catalog is not defined). `question` is optional untrusted free text.
 - Validation: the permission for AI use and for the analysis type. The period is valid. Sufficient data exists (else the job reports a stated limitation).
 - Resp: `202` `JobAcceptedDto`. The result (via E201/E193) is the structure shown above.
-- Errors: 400, 403, 422 (invalid period or analysis type), 503
+- Errors: 400 (invalid request shape), 403, 503 (Gemini key is not configured). Invalid periods or unavailable source data fail the accepted background job with an error summary.
 
 **E196 · `POST /api/v1/ai/anomaly-detection`** — Request expense anomaly detection
 - Roles: FIN, MGT (BRD) · Permission: `Ai.AnomalyDetection.Request` · Scope: expense data the requester may read
 - SRS: SRS-FR-072, SRS-EXP-005, BR-FR-063, N-18
 - Request: `{"from":"2026-01-01","to":"2026-09-30","categoryId":null,"contractId":null}`
-- Resp: `202` `JobAcceptedDto`. The result contains `flags: [{expenseId, reason, confidence}]` alongside the facts/commentary blocks. Flags are advisory and require human review. The detection approach (rules/statistical/AI) is **TBD** (OQ-08). When anomalies are found, N-18 is sent to Finance.
-- Errors: 400, 403, 422, 503
+- Resp: `202` `JobAcceptedDto`. The result contains currency-grouped expense count/amount facts, `aiCommentary`, `flags: [{expenseId, reason, confidence}]`, limitations, and validation. Flags are advisory and require human review. The current detector compares the 200 highest-value matching approved/paid expenses; other detection approaches remain **TBD** (OQ-08). N-18 notification delivery is not yet connected.
+- Errors: 400 (invalid request shape), 403, 503 (Gemini key is not configured). Invalid periods or unavailable source data fail the accepted background job with an error summary.
 
 > **TBD:** a reviewable "dismiss as false positive" action (SRS-FR-072: "false positives reviewable") needs a stored anomaly record, whose persistence is TBD (SRS-AI-010). No endpoint is defined. Any such action must never modify the underlying expense.
 
@@ -2100,21 +2106,21 @@ Common for E195–E198: Idempotency: Optional (Recommendation, avoids duplicate 
 - Roles: MGT, FIN (BRD) · Permission: `Ai.CashFlowForecast.Request` · Scope: authorized aggregates
 - SRS: SRS-FR-073, BR-FR-064, OQ-09
 - Request: `{"horizonDays":60}`. The allowed horizon values are **TBD** (OQ-09, Recommendation: 30/60/90 days). A schedule trigger is TBD.
-- Resp: `202` `JobAcceptedDto`. The result contains `series:[{date, inflow, outflow, net, cumulativeNet}]`, `assumptions[]`, and `isEstimate: true`, plus the facts/commentary blocks. The numeric forecast is produced by a deterministic or statistical backend method where possible, and AI only explains (Recommendation). The forecast is labeled as an estimate (SRS §22.3).
-- Errors: 400, 403, 422, 503
+- Resp: `202` `JobAcceptedDto`. The result contains backend-calculated historical facts, `series:[{date, inflow, outflow, net, cumulativeNet}]`, `assumptions[]`, `aiCommentary`, and `isEstimate: true`. The forecast uses trailing 365-day averages; Gemini only explains the estimate. Numeric claims in AI commentary are removed and reported in `validation.flaggedItems` (SRS §22.3).
+- Errors: 400 (invalid horizon), 403, 503 (Gemini key is not configured). Unavailable source data fails the accepted background job with an error summary.
 
 **E198 · `POST /api/v1/ai/report-summary`** — Request report summary
 - Roles: MGT (BRD); FIN (TBD) · Permission: `Ai.ReportSummary.Request` · Scope: requires access to the underlying report
 - SRS: SRS-FR-074, BR-FR-065
 - Request: `{"reportType":"ProfitAndLoss","parameters":{"from":"2026-01-01","to":"2026-09-30"}}`, or `{"reportJobId":"guid"}` to summarize a previously generated report.
 - Validation: the requester has permission for the underlying report (otherwise 403).
-- Resp: `202` `JobAcceptedDto`. The result summarizes the report, introduces **no new numbers**, and every number must appear in the report (SRS §22.3).
-- Errors: 400, 403, 404 (reportJobId), 422, 503
+- Resp: `202` `JobAcceptedDto`. The result contains the report as `calculatedFacts` and advisory `aiCommentary`; numeric claims in AI commentary are removed and reported in `validation.flaggedItems` (SRS §22.3).
+- Errors: 400 (invalid request shape), 403, 404 (`reportJobId` is not an owned completed report), 503 (Gemini key is not configured). Invalid report parameters fail the accepted background job with an error summary.
 
 **E199 · `GET /api/v1/ai/jobs`** — List the caller's AI requests
 - Roles: MGT, FIN · Permission: `Ai.Read` · Scope: self
 - SRS: SRS-BG-006, SRS-AI-010
-- Query: Std + `type` (AiFinancialAnalysis, AiAnomalyDetection, AiCashFlowForecast, AiReportSummary), `status`, `createdFrom`, `createdTo`. `sortBy`: createdAt.
+- Query: Std + `type` (AiFinancialAnalysis, AiAnomalyDetection, AiCashFlowForecast, AiReportSummary), `status`, `createdFrom`, `createdTo`. `sortBy`: `createdAt` or `status`; `descending`, `pageNumber`, `pageSize` (max 100).
 - Resp: `200` `PagedList<JobDto>` (AI types only; a typed view over the same job store as §28)
 - Errors: 400, 403 · Idempotency: N/A · Concurrency: N/A
 
@@ -2132,24 +2138,24 @@ Common for E195–E198: Idempotency: Optional (Recommendation, avoids duplicate 
 
 ## 30. Health & System APIs
 
-These are **Technical / Infrastructure Endpoints**, not business APIs. They are required because the SRS requires health checks and observability (SRS-NFR-011) and a machine-readable API description (SRS-API-013). They do not use `/api/v1`, the standard envelope, or business authorization. The exact exposure policy is **TBD — Requires Architectural Decision** (SRS-API-006 states that bearer tokens apply to all endpoints except sign-in/refresh, and the SRS does not mention health).
+These are **Technical / Infrastructure Endpoints**, not business APIs. They do not use `/api/v1` or the business response envelope. The authentication behavior below records the current implementation; the difference from the general SRS bearer-token rule (SRS-API-006) remains an architectural decision.
 
 **E202 · `GET /health`** — Aggregate health (**Technical / Infrastructure Endpoint**)
-- Auth: Admin or an infrastructure network only (Recommendation) · Permission: `System.Health.Read`
+- Auth: `System.Health.Read` authorization policy (implemented)
 - SRS: SRS-NFR-011
-- Resp: `200` `{status:"Healthy" or "Degraded" or "Unhealthy", checks:[{name, status}]}`. `503` when Unhealthy. The checks cover the database and, optionally, background job and AI provider reachability. No secrets or sensitive data are returned.
+- Resp: `200` `{status:"Healthy" or "Degraded" or "Unhealthy", checks:[{name, status}]}`. `503` when Unhealthy. Currently the registered aggregate check is the database. No secrets or sensitive data are returned.
 
 **E203 · `GET /health/live`** — Liveness (**Technical / Infrastructure Endpoint**)
-- Auth: anonymous, minimal body (Recommendation) · SRS: SRS-NFR-011
-- Resp: `200` when the process is running.
+- Auth: anonymous (implemented) · SRS: SRS-NFR-011
+- Resp: `200` with plain-text `Ok` when the process is running.
 
 **E204 · `GET /health/ready`** — Readiness (**Technical / Infrastructure Endpoint**)
-- Auth: anonymous, minimal body (Recommendation) · SRS: SRS-NFR-011
-- Resp: `200` when dependencies (for example the database) are reachable, otherwise `503`.
+- Auth: anonymous (implemented) · SRS: SRS-NFR-011
+- Resp: uses the ASP.NET Core health-check response; database is the currently tagged readiness dependency, returning `503` when unhealthy.
 
 **E205 · `GET /openapi/v1.json`** — Machine-readable API description (**Technical / Infrastructure Endpoint**, Recommendation)
-- Auth: Authenticated or restricted by environment (**TBD**) · SRS: SRS-API-013
-- Resp: `200` OpenAPI document for `v1`. The path depends on the tooling chosen (**TBD**).
+- Auth: Development environment only (implemented) · SRS: SRS-API-013
+- Resp: `200` OpenAPI document for `v1`, served by Swagger at this path in Development.
 
 Idempotency: N/A · Concurrency: N/A for all four.
 
@@ -2469,14 +2475,14 @@ Permissions are **Recommendations** (SRS-TBD-03). Roles in "Auth" follow the leg
 | E009 | POST | `/api/v1/users/{id}/deactivate` | Admin | `Users.Deactivate` | Deactivate account |
 | E010 | POST | `/api/v1/users/{id}/activate` | Admin | `Users.Activate` | Reactivate account |
 | E011 | GET | `/api/v1/users/{id}/roles` | Admin | `Users.Read` | List user roles |
-| E012 | POST | `/api/v1/users/{id}/roles` | Admin | `Users.AssignRole` | Assign role |
-| E013 | DELETE | `/api/v1/users/{id}/roles/{roleId}` | Admin | `Users.AssignRole` | Remove role |
+| E012 | PUT | `/api/v1/users/{id}/roles` | Admin | `Users.AssignRole` | Replace assigned roles |
+| E013 | DELETE | `/api/v1/users/{id}/roles/{roleId}` | Admin | `Identity.Users.Update` | Remove role; cannot remove a user's only role or the last active Admin |
 | E014 | GET | `/api/v1/roles` | Admin | `Roles.Read` | List roles |
 | E015 | POST | `/api/v1/roles` | Admin | `Roles.Manage` | Create role |
 | E016 | GET | `/api/v1/roles/{id}` | Admin | `Roles.Read` | Get role |
 | E017 | PUT | `/api/v1/roles/{id}` | Admin | `Roles.Manage` | Update role |
 | E018 | GET | `/api/v1/permissions` | Admin | `Permissions.Read` | List permission catalog |
-| E019 | GET | `/api/v1/roles/{id}/permissions` | Admin | `Permissions.Read` | Role permissions |
+| E019 | GET | `/api/v1/permissions/by-role/{roleId}` | Admin | `Permissions.Read` | Role permissions |
 | E020 | PUT | `/api/v1/roles/{id}/permissions` | Admin | `Permissions.Manage` | Replace role permissions |
 | **Organization & Employees** | | | | | |
 | E021 | GET | `/api/v1/departments` | HR, Admin/MGT (TBD) | `Departments.Read` | List departments |
@@ -2491,7 +2497,7 @@ Permissions are **Recommendations** (SRS-TBD-03). Roles in "Auth" follow the leg
 | E030 | PUT | `/api/v1/employees/{id}` | HR | `Employees.Manage` | Update employee |
 | E031 | POST | `/api/v1/employees/{id}/deactivate` | HR | `Employees.Deactivate` | Deactivate employee |
 | E032 | POST | `/api/v1/employees/{id}/activate` | HR | `Employees.Deactivate` | Activate employee |
-| E033 | GET | `/api/v1/employees/{id}/open-tasks` | HR, MGR (TBD) | `Employees.Read`, `Tasks.Read` | Open tasks of an employee |
+| E033 | GET | `/api/v1/employees/{id}/open-tasks` | HR; MGR for direct reports | `Organization.EmployeesRead`, `Operations.TasksRead` | Paginated open tasks; managers are limited to direct reports |
 | **CRM — Leads** | | | | | |
 | E034 | GET | `/api/v1/leads` | Sales; MGT/MGR (TBD) | `Leads.Read` | List leads |
 | E035 | POST | `/api/v1/leads` | Sales | `Leads.Create` | Create lead |
@@ -2686,9 +2692,13 @@ Permissions are **Recommendations** (SRS-TBD-03). Roles in "Auth" follow the leg
 | E202 | GET | `/health` | Admin / infra network | `System.Health.Read` | Aggregate health |
 | E203 | GET | `/health/live` | Anonymous (minimal) | — | Liveness |
 | E204 | GET | `/health/ready` | Anonymous (minimal) | — | Readiness |
-| E205 | GET | `/openapi/v1.json` | Authenticated / env-restricted (TBD) | — | OpenAPI description |
+| E205 | GET | `/openapi/v1.json` | Development only | — | OpenAPI description |
+| **Additional implemented API routes (not in the original SRS endpoint list)** | | | | | |
+| E206 | PUT | `/api/v1/users/{id}` | Authorized | `Identity.Users.Update` | Update user |
+| E207 | GET | `/api/v1/departments/hierarchy` | Authorized | `Organization.Departments.Read` | Department hierarchy |
+| E208 | GET | `/api/v1/leads/all` | Authorized | `CRM.Leads.Read` | List leads without pagination |
 
-**Total: 205 HTTP endpoints.** SignalR hub `/hubs/notifications` is documented in §26 and is not counted above.
+**Total: 208 HTTP routes (E001–E208), including 3 implementation routes added beyond the original API scope.** SignalR hub `/hubs/notifications` is documented in §26 and is not counted above.
 
 ---
 
@@ -2765,7 +2775,7 @@ Permissions are **Recommendations** (SRS-TBD-03). Roles in "Auth" follow the leg
 | 14 | Accounts Payable scope and data model | OQ-15 |
 | 15 | Aging bucket boundaries; cash-flow method | SRS §16 |
 | 16 | Dashboard caching rules; default dashboard period | SRS §17 |
-| 17 | AI provider and model; data-sharing policy; analysis-type catalog | SRS-TBD-06, OQ-07 |
+| 17 | AI data-sharing policy; analysis-type catalog | OQ-07; provider/model decision resolved to Google Gemini `gemini-3.8-flash` |
 | 18 | Anomaly detection approach; forecast horizon values | OQ-08, OQ-09 |
 | 19 | AI validation failure handling (reject vs flag); persistence of AI results | SRS-AI-004, SRS-AI-010 |
 | 20 | Reviewable false-positive action for anomalies | SRS-FR-072 |
@@ -2791,7 +2801,9 @@ Permissions are **Recommendations** (SRS-TBD-03). Roles in "Auth" follow the leg
 
 ---
 
-## 35. Final API Coverage Check
+## 35. SRS-to-Specification Coverage Check
+
+This section checks whether requirements are represented in this document. **PASS means specified, not implemented or runtime-verified.** See §36 for the code snapshot.
 
 | Area | Required by SRS | Endpoints Defined | Status |
 | --- | --: | --: | --- |
@@ -2818,14 +2830,15 @@ Permissions are **Recommendations** (SRS-TBD-03). Roles in "Auth" follow the leg
 
 **Self-audit statement**
 
-- **Total HTTP endpoints:** 205 (E001–E205), matching the inventory in §33 row for row.
+- **Total HTTP routes in this document:** 208 (E001–E208), matching the inventory in §33 row for row.
 - **Total SignalR hubs:** 1 (`/hubs/notifications`).
 - **Total endpoint groups/modules:** 19 REST groups plus 1 SignalR hub.
-- **Of the 205 endpoints,** 4 are Technical / Infrastructure endpoints (E202–E205), and 5 are marked TBD or conditional (E041 lead reopen, E114–E115 timesheet review workflow, E159 journal reversal, E174 accounts payable). Of these, E174 has no contract defined.
+- **Of the original 205 planned endpoints,** 4 are Technical / Infrastructure endpoints (E202–E205), and 5 are marked TBD or conditional (E041 lead reopen, E114–E115 timesheet review workflow, E159 journal reversal, E174 accounts payable). E174 has no detailed contract and is deferred pending the vendor/invoice model decision.
 - **SRS capabilities intentionally marked N/A (no HTTP endpoint):** authorization enforcement and data-scope enforcement (SRS-FR-007/008), overdue detection (SRS-FR-044), business event handling (SRS-FR-080), audit recording (SRS-FR-081), internal chat (SRS-FR-085), and the internal behaviours listed in §32 (atomicity, domain validation, retry, AI internal validation, audit internals).
 - **SRS capabilities with no endpoint because they are TBD:** notification preferences (SRS-FR-079), document versioning (SRS-DOC-005), fiscal periods (SRS-ACC-008), password reset (SRS-AUTH-006), report export, approval workflows, and anomaly false-positive review.
 - **Capabilities served through SignalR rather than REST:** real-time notification delivery (SRS-FR-077) and dashboard live refresh (SRS-FR-084).
-- **Unresolved API decisions:** 39 items in §34 (TBD), all carried over from the SRS and none silently resolved.
+- **SignalR notification delivery:** persisted notifications are published as `NotificationReceived` to a server-derived per-user group; reconnecting clients can recover missed events through E184. Delivery is best-effort after persistence (no Outbox/retry guarantee).
+- **Unresolved API decisions:** 39 items are tracked in §34. The Gemini provider/model choice is now resolved explicitly; data-sharing policy and other listed decisions remain open.
 - **Core guarantees verified in this specification:**
   - Every SRS-FR-001..085 requirement maps to an endpoint, a SignalR element, a TBD marker, or an explicit N/A (§32.1).
   - Business actions use explicit action endpoints.
@@ -2833,3 +2846,35 @@ Permissions are **Recommendations** (SRS-TBD-03). Roles in "Auth" follow the leg
   - Backend-controlled financial values are never client-writable.
   - AI endpoints are read-only.
   - Audit is append-only.
+
+
+## 36. Implementation Status Snapshot (2026-12-09)
+
+This is a static comparison of the checked-in API routes and middleware against this specification. It does not claim successful runtime or database integration testing. “Implemented” means a matching route or infrastructure mapping is present in the current source.
+
+### Implemented API surface
+
+- The application currently exposes **207 unique HTTP method/path routes**. E012 and E019 now reflect the actual routes and methods. Three additional implemented routes have been added to the inventory as E206–E208; E013, E033, E100, E179, and E195–E201 are also implemented.
+- E012 replaces the user's role set using `PUT /api/v1/users/{id}/roles` and `AssignRolesRequestDto.Roles`; it is guarded by the `Identity.Users.Update` policy. The older single-role body and `Users.AssignRole` permission name were inaccurate.
+- E019 is `GET /api/v1/permissions/by-role/{roleId}`, guarded by `Identity.Permissions.Read`.
+- E100 returns completed/on-time/overdue task metrics and approved timesheet hours, scoped to employees assigned to the caller manager's assignments.
+- E179 persists a report-generation job and a hosted worker executes the six defined report types. The worker rechecks the requester's account and report permission before execution.
+- E195–E201 expose Gemini-backed financial analysis, expense anomaly review, cash-flow forecast, report summaries, and caller-scoped AI job/result reads. Jobs are audited and processed by the hosted worker; the configured Gemini key is read from application configuration. The project owner reports a successful live Gemini request.
+- Gemini calls require `Gemini__ApiKey` to be present in the API process environment or configured secret store. The missing key prevents submissions but does not prevent the API from starting.
+- AI provider payloads minimize direct identifiers: expense rows use opaque per-request references and omit category/contract identifiers; report summaries remove identifier/contact/name-like fields; free-text analysis inputs redact detected email, phone, and GUID patterns. This is partial technical minimization, not a substitute for an approved financial-data sharing policy; names or sensitive details written in free text may not be detected.
+- E202–E204 are mapped: aggregate health requires `System.Health.Read`; liveness and readiness allow anonymous access. Only the database check is currently registered. E205 is served from `/openapi/v1.json` in Development; it is not exposed by the current Swagger middleware outside Development.
+- E013 is implemented with an `Identity.Users.Update` policy, audit, refresh-token revocation, and safeguards against removing the sole role or the last active Admin. The current role-replacement flow enforces a single-role invariant, so ordinary users cannot reach a successful role removal unless the role model is intentionally changed to support multi-role assignments.
+- E033 is implemented as a paginated endpoint. HR can inspect employees company-wide; managers can inspect direct reports only. Both employee-read and task-read permissions are required.
+
+### Specified routes or capabilities not implemented
+
+- **E174** Accounts Payable remains deferred pending the vendor/invoice model and its business rules.
+- **Background-job execution:** E179 and AI E195–E201 create and execute report/AI jobs through a hosted worker. Other queued job types remain outside the implemented route set.
+
+### Cross-cutting implementation gaps
+
+The API applies configurable per-IP fixed-window rate limits to controller and hub endpoints (stricter policy on login/refresh), and a correlation-ID middleware generates/returns `X-Correlation-Id` as a response header. The current API does not use the standard response envelope, so it does not yet add the correlation id to every JSON response body as §5 describes. CORS configuration, a centralized exception handler, an Outbox, and an overdue-work background scanner are still absent. These are separate implementation requirements from merely documenting their behavior in §§31–32. Health endpoint exposure also needs an explicit architecture decision because anonymous liveness/readiness differs from the broad bearer-token rule in SRS-API-006.
+
+### Route reconciliation
+
+The original E001–E205 list had two path/method mismatches (E012 and E019) and omitted three implemented routes (E206–E208). With those corrected, the current static route inventory has **one specified route not present in the code snapshot**: E174. E174 is intentionally deferred by the product decision recorded above. This count does not include the SignalR hub or non-route cross-cutting requirements.

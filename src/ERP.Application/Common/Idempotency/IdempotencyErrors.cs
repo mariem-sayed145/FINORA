@@ -2,6 +2,7 @@ namespace ERP.Application.Common.Idempotency;
 
 public static class IdempotencyErrors
 {
+    public const string AuthenticatedUserRequired = "IDEMPOTENCY_AUTHENTICATED_USER_REQUIRED";
     /// <summary>The Idempotency-Key header is missing on a command that requires it (400).</summary>
     public const string KeyRequired = "IDEMPOTENCY_KEY_REQUIRED";
 
