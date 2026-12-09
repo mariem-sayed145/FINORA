@@ -1,0 +1,24 @@
+# Build output and IDE state - never send these to the daemon
+**/bin/
+**/obj/
+**/.vs/
+**/.vscode/
+**/.idea/
+*.user
+*.suo
+
+# Not needed to build the image
+tests/
+Documentation/
+.git/
+.gitignore
+README.md
+DOCKER.md
+docker-compose.yml
+Dockerfile
+.dockerignore
+
+# Local secrets and local data
+.env
+.env.*
+uploads/
