@@ -12,7 +12,9 @@ public sealed class ContractMappingProfile : Profile
             .ForMember(dest => dest.Value,
                 opt => opt.MapFrom(src => src.ContractValue))
             .ForMember(dest => dest.Services,
-                opt => opt.MapFrom(src => src.ContractServices));
+                opt => opt.MapFrom(src => src.ContractServices))
+            .ForMember(dest => dest.Version,
+                opt => opt.MapFrom(src => Convert.ToBase64String(src.RowVersion)));
 
         CreateMap<ContractService, ContractedServiceDto>()
             .ForMember(dest => dest.ServiceName,
