@@ -5,6 +5,15 @@ const SIZES = { sm: 380, md: 640, lg: 880, xl: 1120 };
 export default function Modal({ open, title, onClose, children, footer, size = 'md', loading = false }) {
   const titleId = useId();
   const dialogRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+  const loadingRef = useRef(loading);
+
+  // Keep current callbacks and loading state without restarting the focus
+  // lifecycle whenever a parent creates a new inline onClose function.
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    loadingRef.current = loading;
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -21,7 +30,7 @@ export default function Modal({ open, title, onClose, children, footer, size = '
     }, 0);
 
     const onKey = (e) => {
-      if (e.key === 'Escape' && !loading) onClose?.();
+      if (e.key === 'Escape' && !loadingRef.current) onCloseRef.current?.();
     };
     document.addEventListener('keydown', onKey);
     return () => {
@@ -30,7 +39,7 @@ export default function Modal({ open, title, onClose, children, footer, size = '
       document.body.style.overflow = prevOverflow;
       if (prevFocus && typeof prevFocus.focus === 'function') prevFocus.focus();
     };
-  }, [open, loading, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
