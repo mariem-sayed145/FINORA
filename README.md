@@ -104,7 +104,7 @@ Finora/
 
 ## Run with Docker (Recommended)
 
-Docker Compose is the recommended way to run Finora locally. It starts the API and SQL Server database in separate containers and configures their communication automatically.
+Docker Compose starts the React/Vite frontend, ASP.NET Core API, and SQL Server database in separate containers and configures their communication automatically. The frontend runs in development mode with hot reload.
 
 ### Prerequisites
 
@@ -138,10 +138,11 @@ docker compose up -d --build
 docker compose ps
 ```
 
-Wait until the database is healthy and the API container is running.
+Wait until the database and API are healthy and the frontend container is running.
 
-### Access the API
+### Access the application
 
+- Frontend: `http://localhost:5173`
 - API Base URL: `http://localhost:8080`
 - Swagger UI: `http://localhost:8080/swagger` (if enabled in the current environment)
 
@@ -157,6 +158,12 @@ View API logs:
 
 ```bash
 docker compose logs api
+```
+
+View frontend logs:
+
+```bash
+docker compose logs -f frontend
 ```
 
 View database logs:
@@ -227,7 +234,7 @@ dotnet run --project src/ERP.API
 
 ## Run Frontend
 
-The React frontend is a separate project in `frontend/`. Start the API first, then run:
+The React frontend is a separate project in `frontend/`. To run it outside Docker, start the API first, then run:
 
 ```powershell
 cd frontend

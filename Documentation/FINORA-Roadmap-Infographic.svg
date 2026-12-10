@@ -1,123 +1,170 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" role="img" aria-labelledby="title desc">
-  <title id="title">FINORA — Financial ERP Project Roadmap</title>
-  <desc id="desc">A single-slide executive roadmap infographic for FINORA, a connected financial ERP for professional services, with business challenge, lifecycle workflow, architecture, AI capabilities, technology stack, development plan and deliverables.</desc>
+  <title id="title">FINORA — AI-Powered Financial ERP Project</title>
+  <desc id="desc">One-slide FINORA project infographic for the DEPI Full Stack .NET track, styled as a two-row numbered roadmap with the business problem, solution, features, architecture, AI, stack, data model, six planned sprints, deliverables and integrity controls.</desc>
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F7FAFF"/><stop offset="1" stop-color="#EEF2FB"/></linearGradient>
-    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#153A72"/><stop offset="1" stop-color="#6439A5"/></linearGradient>
-    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0EA5C6"/><stop offset="1" stop-color="#5179E8"/></linearGradient>
-    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#1B3766" flood-opacity=".09"/></filter>
+    <linearGradient id="page" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F7F9FD"/><stop offset="1" stop-color="#EDF2F9"/></linearGradient>
+    <linearGradient id="topline" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#17396D" offset="0"/><stop stop-color="#7548A4" offset=".32"/><stop stop-color="#169FC2" offset=".56"/><stop stop-color="#2A9279" offset=".78"/><stop stop-color="#D57B2A" offset="1"/></linearGradient>
+    <filter id="shadow" x="-15%" y="-15%" width="130%" height="140%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#24436C" flood-opacity=".11"/></filter>
     <style>
-      text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#172B4D} .muted{fill:#60718A}.small{font-size:17px}.body{font-size:20px}.label{font-size:16px;font-weight:700;letter-spacing:2px}.card{fill:#fff;stroke:#DFE7F2;stroke-width:1.5}.heading{font-size:27px;font-weight:750}.section{font-size:19px;font-weight:750;letter-spacing:1.4px}.chip{font-size:17px;font-weight:650}.white{fill:#fff}.accent{fill:#5A42B8}.blue{fill:#176B91}.green{fill:#1D8763}.orange{fill:#B66A18}.line{stroke:#CCD8E8;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+      text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#1E2E45}.muted{fill:#68778B}.kicker{font-size:15px;font-weight:700;letter-spacing:2px}.cardtitle{font-size:24px;font-weight:750}.body{font-size:18px}.metric{font-size:43px;font-weight:800}.small{font-size:15px}.bullet{fill:#526B88}.arrow{fill:#A9B8CA}.stage{font-size:17px;font-weight:700}.badge{font-size:22px;font-weight:800}.card{fill:#fff;stroke:#E1E7EF;stroke-width:1.5}.divider{stroke:#E1E7EF;stroke-width:2}
     </style>
   </defs>
-  <rect width="2560" height="1440" fill="url(#bg)"/>
-  <circle cx="2420" cy="75" r="230" fill="#D8E7FB" opacity=".25"/><circle cx="65" cy="1290" r="270" fill="#D9D0F4" opacity=".16"/>
-
-  <!-- Header -->
+  <rect width="2560" height="1440" fill="url(#page)"/>
+  <rect width="2560" height="10" fill="url(#topline)"/>
+  <circle cx="2485" cy="405" r="260" fill="#E3EAF6" opacity=".22"/>
+  <circle cx="-15" cy="1020" r="205" fill="#E7E4F3" opacity=".2"/>
   <g>
-    <rect x="82" y="48" width="82" height="82" rx="23" fill="url(#brand)"/>
-    <text x="123" y="101" text-anchor="middle" class="white" font-size="27" font-weight="800" letter-spacing="1">DEPI</text>
-    <text x="184" y="76" font-size="17" font-weight="700" letter-spacing="1.6" fill="#536783">DIGITAL EGYPT PIONEERS INITIATIVE</text>
-    <text x="184" y="111" font-size="21" font-weight="700">Track: <tspan fill="#5A42B8">Full Stack .NET</tspan></text>
-    <line x1="565" y1="57" x2="565" y2="127" stroke="#D6DEEA" stroke-width="2"/>
-    <text x="610" y="112" font-size="62" font-weight="850" letter-spacing="5" fill="#163B70">FINORA</text>
-    <text x="875" y="108" font-size="21" font-weight="650" fill="#526781">FINANCIAL ERP  ·  PROJECT ROADMAP</text>
-    <rect x="2080" y="62" width="398" height="54" rx="27" fill="#E8F6F5" stroke="#C9E8E4"/>
-    <circle cx="2112" cy="89" r="8" fill="#23A17D"/>
-    <text x="2133" y="96" font-size="17" font-weight="700" fill="#267663">ONE CONNECTED, AUDITABLE FLOW</text>
+    <text x="105" y="118" font-size="66" font-weight="800" letter-spacing="4" fill="#153662">DEPI</text>
+    <line x1="438" y1="57" x2="438" y2="145" stroke="#D7DFE9" stroke-width="3"/>
+    <text x="475" y="80" font-size="24" font-weight="750" fill="#1D3556">Digital Egypt Pioneers Initiative</text>
+    <text x="475" y="119" font-size="19" class="muted">Graduation Project · FINORA · Financial ERP Platform</text>
+    <rect x="1980" y="62" width="475" height="67" rx="34" fill="#143668" filter="url(#shadow)"/>
+    <text x="2218" y="104" text-anchor="middle" font-size="20" font-weight="750" fill="#fff">Track: Full Stack .NET</text>
   </g>
-
-  <text x="84" y="184" font-size="20" class="muted">From the first sales lead to trusted financial insight — one system connecting the work behind the numbers.</text>
-
-  <!-- Business case row -->
-  <g filter="url(#shadow)">
-    <rect class="card" x="82" y="218" width="570" height="218" rx="24"/>
-    <rect x="82" y="218" width="10" height="218" rx="5" fill="#E8953A"/>
-    <circle cx="128" cy="268" r="21" fill="#FFF1DF"/><path d="M119 261h18M119 268h12M119 275h15" stroke="#C87721" stroke-width="3" stroke-linecap="round"/>
-    <text x="166" y="277" class="heading">The business challenge</text>
-    <text x="120" y="322" class="body">Disconnected sales, delivery &amp; finance</text>
-    <text x="120" y="357" class="body muted">Duplicate entry · unbilled work · delayed reporting</text>
-    <text x="120" y="400" class="small" fill="#B66A18" font-weight="700">Impact: leakage, inconsistent figures, slower decisions</text>
-
-    <rect class="card" x="680" y="218" width="1045" height="218" rx="24"/>
-    <rect x="680" y="218" width="10" height="218" rx="5" fill="url(#cyan)"/>
-    <circle cx="726" cy="268" r="21" fill="#E4F6FA"/><path d="M716 268h20m-7-8 8 8-8 8" stroke="#1684A5" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="764" y="277" class="heading">The solution · FINORA</text>
-    <text x="718" y="322" class="body">A financial-services ERP that links commercial work, service delivery and finance.</text>
-    <rect x="718" y="345" width="292" height="51" rx="15" fill="#EDF3FC"/><text x="864" y="377" text-anchor="middle" class="chip">One operational lifecycle</text>
-    <rect x="1022" y="345" width="301" height="51" rx="15" fill="#EAF7F2"/><text x="1172" y="377" text-anchor="middle" class="chip" fill="#23775F">Accounting = financial truth</text>
-    <rect x="1335" y="345" width="350" height="51" rx="15" fill="#F1EDFA"/><text x="1510" y="377" text-anchor="middle" class="chip" fill="#6245A0">AI advises · people decide</text>
-    <text x="718" y="421" class="small muted">Designed for management · finance · sales · HR · service delivery</text>
-
-    <rect class="card" x="1753" y="218" width="725" height="218" rx="24"/>
-    <rect x="1753" y="218" width="10" height="218" rx="5" fill="#7549BE"/>
-    <circle cx="1799" cy="268" r="21" fill="#F0EAFB"/><path d="M1799 255v26m-10-18 20 10m0-10-20 10" stroke="#7048B4" stroke-width="2.5"/>
-    <text x="1837" y="277" class="heading">Built for connected decisions</text>
-    <text x="1791" y="319" font-size="19" font-weight="600">Gemini advisory · anomaly detection</text>
-    <text x="1791" y="350" font-size="19" font-weight="600">Cash-flow forecasts · report summaries</text>
-    <text x="1791" y="381" font-size="19" font-weight="600">SignalR real-time notifications</text>
-    <text x="1791" y="412" class="small muted">Scoped access · background jobs · audit trail</text>
-  </g>
-
-  <!-- Lifecycle -->
-  <text x="84" y="488" class="section" fill="#56708E">END-TO-END BUSINESS WORKFLOW</text>
-  <text x="2474" y="488" text-anchor="end" class="small muted">Each stage carries context forward; reports trace back to source activity.</text>
-  <g filter="url(#shadow)">
-    <rect class="card" x="82" y="511" width="2396" height="228" rx="24"/>
-    <path d="M315 621H530M760 621H975M1205 621H1420M1650 621H1865M2095 621H2265" class="line"/>
-    <path d="m520 612 12 9-12 9m435-18 12 9-12 9m435-18 12 9-12 9m435-18 12 9-12 9m400-18 12 9-12 9" stroke="#8499B5" stroke-width="3" fill="none"/>
-    <g><circle cx="180" cy="585" r="27" fill="#E7F3FC"/><text x="180" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#2676A6">01</text><text x="180" y="645" text-anchor="middle" font-size="24" font-weight="750">COMMERCIAL</text><text x="180" y="681" text-anchor="middle" class="small muted">Lead · Opportunity · Client</text></g>
-    <g><circle cx="645" cy="585" r="27" fill="#F0EAFB"/><text x="645" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#7549BE">02</text><text x="645" y="645" text-anchor="middle" font-size="24" font-weight="750">CONTRACT &amp; DELIVERY</text><text x="645" y="681" text-anchor="middle" class="small muted">Service · Assignment · Task</text></g>
-    <g><circle cx="1090" cy="585" r="27" fill="#E6F7F2"/><text x="1090" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#22856A">03</text><text x="1090" y="645" text-anchor="middle" font-size="24" font-weight="750">WORK RECORD</text><text x="1090" y="681" text-anchor="middle" class="small muted">Document · Timesheet · Expense</text></g>
-    <g><circle cx="1535" cy="585" r="27" fill="#FFF2E2"/><text x="1535" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#C47822">04</text><text x="1535" y="645" text-anchor="middle" font-size="24" font-weight="750">BILL &amp; SETTLE</text><text x="1535" y="681" text-anchor="middle" class="small muted">Invoice · Payment</text></g>
-    <g><circle cx="1980" cy="585" r="27" fill="#EAF0FC"/><text x="1980" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#3B64B3">05</text><text x="1980" y="645" text-anchor="middle" font-size="24" font-weight="750">ACCOUNT &amp; INSIGHT</text><text x="1980" y="681" text-anchor="middle" class="small muted">Ledger · Reports · Dashboard · AI</text></g>
-  </g>
-
-  <!-- Architecture -->
-  <text x="84" y="791" class="section" fill="#56708E">SYSTEM ARCHITECTURE</text>
-  <text x="2474" y="791" text-anchor="end" class="small muted">Clean Architecture · CQRS-style separation · modular backend</text>
-  <g filter="url(#shadow)">
-    <rect class="card" x="82" y="814" width="2396" height="205" rx="24"/>
-    <g>
-      <rect x="110" y="855" width="300" height="108" rx="18" fill="#E9F4FB" stroke="#CFE4F2"/><text x="260" y="895" text-anchor="middle" class="label" fill="#2779A6">WEB CLIENT</text><text x="260" y="931" text-anchor="middle" font-size="25" font-weight="750">React 19</text>
-      <text x="431" y="921" font-size="35" fill="#8EA0B7">›</text>
-      <rect x="463" y="855" width="330" height="108" rx="18" fill="#EDF0FC" stroke="#D8DDF5"/><text x="628" y="895" text-anchor="middle" class="label" fill="#596BB0">PRESENTATION</text><text x="628" y="931" text-anchor="middle" font-size="25" font-weight="750">ASP.NET Core API</text>
-      <text x="814" y="921" font-size="35" fill="#8EA0B7">›</text>
-      <rect x="846" y="855" width="335" height="108" rx="18" fill="#F1EDFA" stroke="#E3D9F5"/><text x="1013" y="895" text-anchor="middle" class="label" fill="#7652B3">APPLICATION</text><text x="1013" y="931" text-anchor="middle" font-size="24" font-weight="750">MediatR · use cases</text>
-      <text x="1202" y="921" font-size="35" fill="#8EA0B7">›</text>
-      <rect x="1234" y="855" width="280" height="108" rx="18" fill="#EAF7F2" stroke="#D0EBDD"/><text x="1374" y="895" text-anchor="middle" class="label" fill="#258369">DOMAIN</text><text x="1374" y="931" text-anchor="middle" font-size="25" font-weight="750">Business rules</text>
-      <text x="1535" y="921" font-size="35" fill="#8EA0B7">›</text>
-      <rect x="1567" y="855" width="430" height="108" rx="18" fill="#FFF5E9" stroke="#F3E3CB"/><text x="1782" y="895" text-anchor="middle" class="label" fill="#AF7229">INFRASTRUCTURE</text><text x="1782" y="931" text-anchor="middle" font-size="23" font-weight="750">EF Core · Identity · SignalR · jobs</text>
-      <text x="2018" y="921" font-size="35" fill="#8EA0B7">›</text>
-      <rect x="2050" y="855" width="385" height="108" rx="18" fill="#E9F4FB" stroke="#CFE4F2"/><text x="2242" y="895" text-anchor="middle" class="label" fill="#2779A6">SYSTEM OF RECORD</text><text x="2242" y="931" text-anchor="middle" font-size="25" font-weight="750">SQL Server</text>
+  <line x1="105" y1="164" x2="2455" y2="164" class="divider"/>
+  <g>
+    <text x="105" y="246" font-size="74" font-weight="800" letter-spacing="2" fill="#153662">FINORA</text>
+    <text x="108" y="286" font-size="27" font-weight="750" fill="#60418F">AI-Powered Financial ERP System</text>
+    <text x="108" y="321" font-size="18" fill="#4E5F73">A connected, auditable workflow for financial services — from first lead to posted ledger and advisory insight.</text>
+    <text x="108" y="349" font-size="18" fill="#4E5F73">Accounting remains the source of financial truth; AI helps people interpret it.</text>
+    <line x1="1445" y1="202" x2="1445" y2="350" class="divider"/>
+    <g text-anchor="middle">
+      <rect x="1510" y="199" width="62" height="7" rx="3.5" fill="#159DBB"/><text x="1541" y="258" class="metric" fill="#173B70">205</text><text x="1541" y="285" class="small muted">documented HTTP endpoints</text>
+      <rect x="1748" y="199" width="62" height="7" rx="3.5" fill="#7548A4"/><text x="1779" y="258" class="metric" fill="#173B70">6</text><text x="1779" y="285" class="small muted">planned development sprints</text>
+      <rect x="1986" y="199" width="62" height="7" rx="3.5" fill="#D57B2A"/><text x="2017" y="258" class="metric" fill="#173B70">4</text><text x="2017" y="285" class="small muted">Clean Architecture layers</text>
+      <rect x="2224" y="199" width="62" height="7" rx="3.5" fill="#2A9279"/><text x="2255" y="258" font-size="39" font-weight="800" fill="#173B70">1</text><text x="2255" y="285" class="small muted">trusted financial source</text>
     </g>
-    <text x="1280" y="993" text-anchor="middle" class="small muted">External Gemini provider supplies advisory analysis from scoped financial context · SignalR delivers live updates · accounting remains authoritative</text>
   </g>
+  <g filter="url(#shadow)">
+    <rect x="105" y="376" width="2350" height="64" rx="32" fill="#EDF3FA" stroke="#DDE6F0"/>
+    <text x="143" y="415" class="kicker" fill="#74849A">CORE LIFECYCLE</text>
+    <line x1="330" y1="392" x2="330" y2="424" stroke="#CCD7E4" stroke-width="2"/>
+    <text x="363" y="415" class="stage">Lead</text><text x="410" y="415" class="arrow">›</text>
+    <text x="513" y="415" class="stage">Opportunity</text><text x="625" y="415" class="arrow">›</text>
+    <text x="663" y="415" class="stage">Client</text><text x="715" y="415" class="arrow">›</text>
+    <text x="813" y="415" class="stage">Contract</text><text x="891" y="415" class="arrow">›</text>
+    <text x="963" y="415" class="stage">Service</text><text x="1026" y="415" class="arrow">›</text>
+    <text x="1113" y="415" class="stage">Assignment</text><text x="1222" y="415" class="arrow">›</text>
+    <text x="1263" y="415" class="stage">Task</text><text x="1310" y="415" class="arrow">›</text>
+    <text x="1413" y="415" class="stage">Timesheet</text><text x="1505" y="415" class="arrow">›</text>
+    <text x="1563" y="415" class="stage">Invoice</text><text x="1626" y="415" class="arrow">›</text>
+    <text x="1713" y="415" class="stage">Payment</text><text x="1788" y="415" class="arrow">›</text>
+    <text x="1863" y="415" class="stage">Journal Entry</text><text x="1978" y="415" class="arrow">›</text>
+    <text x="2013" y="415" class="stage">Ledger</text><text x="2072" y="415" class="arrow">›</text>
+    <text x="2163" y="415" class="stage">Reports</text><text x="2230" y="415" class="arrow">›</text>
+    <text x="2263" y="415" class="stage" fill="#60418F">AI Advisory</text>
+  </g>
+  <g filter="url(#shadow)">
+    <rect class="card" x="105" y="466" width="444" height="345" rx="22"/>
+    <rect x="130" y="490" width="68" height="68" rx="17" fill="#fff" stroke="#C98A42" stroke-width="2.5"/><text x="164" y="535" class="badge" text-anchor="middle" fill="#B9772E">01</text>
+    <text x="216" y="533" class="cardtitle">Business Problem</text>
+    <circle cx="136" cy="584" r="4" class="bullet"/><text x="152" y="590" class="body"><tspan x="152">Sales, delivery and finance</tspan><tspan x="152" dy="24">data are fragmented.</tspan></text>
+    <circle cx="136" cy="644" r="4" class="bullet"/><text x="152" y="650" class="body">Duplicate entry; inconsistent figures.</text>
+    <circle cx="136" cy="684" r="4" class="bullet"/><text x="152" y="690" class="body"><tspan x="152">Weak delivery-to-billing link</tspan><tspan x="152" dy="24">risks revenue leakage.</tspan></text>
+    <circle cx="136" cy="745" r="4" class="bullet"/><text x="152" y="751" class="body">Manual reports slow decisions.</text>
+    <rect x="131" y="784" width="78" height="6" rx="3" fill="#C98A42"/>
 
-  <!-- Plan and deliverables -->
-  <text x="84" y="1070" class="section" fill="#56708E">DEVELOPMENT ROADMAP · 6 PLANNED SPRINTS</text>
-  <g>
-    <path d="M190 1132H2380" class="line"/>
-    <g fill="#fff" stroke="#B7C9DF" stroke-width="3">
-      <circle cx="205" cy="1132" r="14"/><circle cx="625" cy="1132" r="14"/><circle cx="1045" cy="1132" r="14"/><circle cx="1465" cy="1132" r="14"/><circle cx="1885" cy="1132" r="14"/><circle cx="2305" cy="1132" r="14"/>
+    <rect class="card" x="577" y="466" width="444" height="345" rx="22"/>
+    <rect x="602" y="490" width="68" height="68" rx="17" fill="#fff" stroke="#29A0A5" stroke-width="2.5"/><text x="636" y="535" class="badge" text-anchor="middle" fill="#21858B">02</text>
+    <text x="688" y="533" class="cardtitle">Solution</text>
+    <circle cx="608" cy="584" r="4" fill="#21858B"/><text x="624" y="590" class="body"><tspan x="624">One ERP joins commercial,</tspan><tspan x="624" dy="24">operational and financial work.</tspan></text>
+    <circle cx="608" cy="644" r="4" fill="#21858B"/><text x="624" y="650" class="body"><tspan x="624">A connected chain from lead</tspan><tspan x="624" dy="24">through accounting and reports.</tspan></text>
+    <circle cx="608" cy="704" r="4" fill="#21858B"/><text x="624" y="710" class="body"><tspan x="624">Auditable activity; role-appropriate</tspan><tspan x="624" dy="24">access across modules.</tspan></text>
+    <circle cx="608" cy="764" r="4" fill="#21858B"/><text x="624" y="770" class="body">One trusted financial source.</text>
+    <rect x="603" y="784" width="78" height="6" rx="3" fill="#29A0A5"/>
+
+    <rect class="card" x="1049" y="466" width="444" height="345" rx="22"/>
+    <rect x="1074" y="490" width="68" height="68" rx="17" fill="#fff" stroke="#344B68" stroke-width="2.5"/><text x="1108" y="535" class="badge" text-anchor="middle" fill="#344B68">03</text>
+    <text x="1160" y="533" class="cardtitle">Core Features</text>
+    <circle cx="1080" cy="584" r="4" class="bullet"/><text x="1096" y="590" class="body"><tspan x="1096">CRM pipeline: leads, opportunities</tspan><tspan x="1096" dy="24">and clients.</tspan></text>
+    <circle cx="1080" cy="644" r="4" class="bullet"/><text x="1096" y="650" class="body"><tspan x="1096">Contracts, services, assignments,</tspan><tspan x="1096" dy="24">tasks and timesheets.</tspan></text>
+    <circle cx="1080" cy="704" r="4" class="bullet"/><text x="1096" y="710" class="body">Invoices, payments and expenses.</text>
+    <circle cx="1080" cy="744" r="4" class="bullet"/><text x="1096" y="750" class="body"><tspan x="1096">Journals, ledger, reports</tspan><tspan x="1096" dy="24">and role-based dashboards.</tspan></text>
+    <rect x="1075" y="784" width="78" height="6" rx="3" fill="#344B68"/>
+
+    <rect class="card" x="1521" y="466" width="444" height="345" rx="22"/>
+    <rect x="1546" y="490" width="68" height="68" rx="17" fill="#fff" stroke="#7951A4" stroke-width="2.5"/><text x="1580" y="535" class="badge" text-anchor="middle" fill="#7951A4">04</text>
+    <text x="1632" y="533" class="cardtitle">Architecture</text>
+    <circle cx="1552" cy="584" r="4" fill="#7951A4"/><text x="1568" y="590" class="body"><tspan x="1568">Clean Architecture: API, Application,</tspan><tspan x="1568" dy="24">Domain and Infrastructure.</tspan></text>
+    <circle cx="1552" cy="644" r="4" fill="#7951A4"/><text x="1568" y="650" class="body"><tspan x="1568">CQRS-style separation with MediatR</tspan><tspan x="1568" dy="24">for commands and queries.</tspan></text>
+    <circle cx="1552" cy="704" r="4" fill="#7951A4"/><text x="1568" y="710" class="body">React client · ASP.NET Core API.</text>
+    <circle cx="1552" cy="744" r="4" fill="#7951A4"/><text x="1568" y="750" class="body">EF Core · SQL Server · SignalR.</text>
+    <rect x="1547" y="784" width="78" height="6" rx="3" fill="#7951A4"/>
+
+    <rect class="card" x="1993" y="466" width="444" height="345" rx="22"/>
+    <rect x="2018" y="490" width="68" height="68" rx="17" fill="#fff" stroke="#29A0A5" stroke-width="2.5"/><text x="2052" y="535" class="badge" text-anchor="middle" fill="#21858B">05</text>
+    <text x="2104" y="533" class="cardtitle">AI Components</text>
+    <circle cx="2024" cy="584" r="4" fill="#21858B"/><text x="2040" y="590" class="body">Gemini 3.8 Flash provider.</text>
+    <circle cx="2024" cy="624" r="4" fill="#21858B"/><text x="2040" y="630" class="body">Financial analysis and summaries.</text>
+    <circle cx="2024" cy="664" r="4" fill="#21858B"/><text x="2040" y="670" class="body"><tspan x="2040">Expense anomalies and cash-flow</tspan><tspan x="2040" dy="24">forecasts.</tspan></text>
+    <circle cx="2024" cy="724" r="4" fill="#21858B"/><text x="2040" y="730" class="body"><tspan x="2040">User-scoped and advisory;</tspan><tspan x="2040" dy="24">never posts financial transactions.</tspan></text>
+    <rect x="2019" y="784" width="78" height="6" rx="3" fill="#29A0A5"/>
+  </g>
+  <g stroke="#B4C1D1" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M555 636h14m-6-7 8 7-8 7M1027 636h14m-6-7 8 7-8 7M1499 636h14m-6-7 8 7-8 7M1971 636h14m-6-7 8 7-8 7"/>
+    <path d="M555 1035h14m-6-7 8 7-8 7M1027 1035h14m-6-7 8 7-8 7M1499 1035h14m-6-7 8 7-8 7M1971 1035h14m-6-7 8 7-8 7"/>
+  </g>
+  <g filter="url(#shadow)">
+    <rect class="card" x="105" y="837" width="444" height="345" rx="22"/>
+    <rect x="130" y="861" width="68" height="68" rx="17" fill="#fff" stroke="#344B68" stroke-width="2.5"/><text x="164" y="906" class="badge" text-anchor="middle" fill="#344B68">06</text>
+    <text x="216" y="904" class="cardtitle">Technology Stack</text>
+    <circle cx="136" cy="956" r="4" class="bullet"/><text x="152" y="962" class="body">.NET 10 · ASP.NET Core Web API.</text>
+    <circle cx="136" cy="996" r="4" class="bullet"/><text x="152" y="1002" class="body">React 19 · Vite.</text>
+    <circle cx="136" cy="1036" r="4" class="bullet"/><text x="152" y="1042" class="body">EF Core 10 · SQL Server.</text>
+    <circle cx="136" cy="1076" r="4" class="bullet"/><text x="152" y="1082" class="body"><tspan x="152">MediatR · AutoMapper · SignalR</tspan><tspan x="152" dy="24">· Gemini.</tspan></text>
+    <rect x="131" y="1155" width="78" height="6" rx="3" fill="#344B68"/>
+
+    <rect class="card" x="577" y="837" width="444" height="345" rx="22"/>
+    <rect x="602" y="861" width="68" height="68" rx="17" fill="#fff" stroke="#29A0A5" stroke-width="2.5"/><text x="636" y="906" class="badge" text-anchor="middle" fill="#21858B">07</text>
+    <text x="688" y="904" class="cardtitle">Database Domains</text>
+    <circle cx="608" cy="956" r="4" fill="#21858B"/><text x="624" y="962" class="body">Identity and organization.</text>
+    <circle cx="608" cy="996" r="4" fill="#21858B"/><text x="624" y="1002" class="body">CRM, contracts and services.</text>
+    <circle cx="608" cy="1036" r="4" fill="#21858B"/><text x="624" y="1042" class="body"><tspan x="624">Assignments, tasks, documents</tspan><tspan x="624" dy="24">and timesheets.</tspan></text>
+    <circle cx="608" cy="1096" r="4" fill="#21858B"/><text x="624" y="1102" class="body"><tspan x="624">Billing, payments, ledger, audit,</tspan><tspan x="624" dy="24">notifications and AI jobs.</tspan></text>
+    <rect x="603" y="1155" width="78" height="6" rx="3" fill="#29A0A5"/>
+
+    <rect class="card" x="1049" y="837" width="444" height="345" rx="22"/>
+    <rect x="1074" y="861" width="68" height="68" rx="17" fill="#fff" stroke="#2D9879" stroke-width="2.5"/><text x="1108" y="906" class="badge" text-anchor="middle" fill="#238264">08</text>
+    <text x="1160" y="904" class="cardtitle">Development Roadmap</text>
+    <text x="1082" y="953" class="small muted">6 planned sprints · project plan</text>
+    <g font-size="16.5" font-weight="650">
+      <circle cx="1090" cy="985" r="7" fill="#2D9879"/><text x="1110" y="991">S1 Foundation &amp; security</text>
+      <circle cx="1090" cy="1018" r="7" fill="#2D9879"/><text x="1110" y="1024">S2 Identity, organization &amp; CRM</text>
+      <circle cx="1090" cy="1051" r="7" fill="#2D9879"/><text x="1110" y="1057">S3 Contracts &amp; operations</text>
+      <circle cx="1090" cy="1084" r="7" fill="#2D9879"/><text x="1110" y="1090">S4 Billing &amp; expenses</text>
+      <circle cx="1090" cy="1117" r="7" fill="#2D9879"/><text x="1110" y="1123">S5 Accounting &amp; reports</text>
+      <circle cx="1090" cy="1150" r="7" fill="#2D9879"/><text x="1110" y="1156">S6 Integration &amp; handover</text>
     </g>
-    <g text-anchor="middle"><text x="205" y="1110" class="chip">01 · Foundation &amp; security</text><text x="625" y="1110" class="chip">02 · Identity, org &amp; CRM</text><text x="1045" y="1110" class="chip">03 · Contracts &amp; operations</text><text x="1465" y="1110" class="chip">04 · Billing &amp; expenses</text><text x="1885" y="1110" class="chip">05 · Accounting &amp; reports</text><text x="2305" y="1110" class="chip">06 · Integration &amp; delivery</text></g>
+    <rect x="1075" y="1155" width="78" height="6" rx="3" fill="#2D9879"/>
+
+    <rect class="card" x="1521" y="837" width="444" height="345" rx="22"/>
+    <rect x="1546" y="861" width="68" height="68" rx="17" fill="#fff" stroke="#2D9879" stroke-width="2.5"/><text x="1580" y="906" class="badge" text-anchor="middle" fill="#238264">09</text>
+    <text x="1632" y="904" class="cardtitle">Project Deliverables</text>
+    <circle cx="1552" cy="956" r="4" fill="#2D9879"/><text x="1568" y="962" class="body">React web application.</text>
+    <circle cx="1552" cy="996" r="4" fill="#2D9879"/><text x="1568" y="1002" class="body">ASP.NET Core REST API + OpenAPI.</text>
+    <circle cx="1552" cy="1036" r="4" fill="#2D9879"/><text x="1568" y="1042" class="body"><tspan x="1568">SQL Server data model, EF Core</tspan><tspan x="1568" dy="24">migrations and seed data.</tspan></text>
+    <circle cx="1552" cy="1096" r="4" fill="#2D9879"/><text x="1568" y="1102" class="body"><tspan x="1568">Reports, real-time notifications</tspan><tspan x="1568" dy="24">and AI advisory workflows.</tspan></text>
+    <rect x="1547" y="1155" width="78" height="6" rx="3" fill="#2D9879"/>
+
+    <rect class="card" x="1993" y="837" width="444" height="345" rx="22"/>
+    <rect x="2018" y="861" width="68" height="68" rx="17" fill="#fff" stroke="#C98A42" stroke-width="2.5"/><text x="2052" y="906" class="badge" text-anchor="middle" fill="#B9772E">10</text>
+    <text x="2104" y="904" class="cardtitle">Integrity &amp; Access</text>
+    <circle cx="2024" cy="956" r="4" fill="#C98A42"/><text x="2040" y="962" class="body">Role and permission enforcement.</text>
+    <circle cx="2024" cy="996" r="4" fill="#C98A42"/><text x="2040" y="1002" class="body"><tspan x="2040">Optimistic concurrency for</tspan><tspan x="2040" dy="24">sensitive record changes.</tspan></text>
+    <circle cx="2024" cy="1056" r="4" fill="#C98A42"/><text x="2040" y="1062" class="body">Idempotent financial operations.</text>
+    <circle cx="2024" cy="1096" r="4" fill="#C98A42"/><text x="2040" y="1102" class="body"><tspan x="2040">Balanced accounting and</tspan><tspan x="2040" dy="24">traceable audit history.</tspan></text>
+    <rect x="2019" y="1155" width="78" height="6" rx="3" fill="#C98A42"/>
   </g>
-  <rect x="82" y="1172" width="2396" height="176" rx="24" fill="url(#brand)"/>
-  <text x="122" y="1215" class="white label">DELIVERABLES &amp; TECHNOLOGY</text>
-  <text x="122" y="1260" class="white" font-size="23" font-weight="700">Integrated ERP web app</text><text x="122" y="1298" fill="#D8E3F5" font-size="18">REST API · OpenAPI · SQL Server data model · real-time notifications · AI-assisted analysis</text>
-  <line x1="1115" y1="1200" x2="1115" y2="1320" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="2"/>
-  <g>
-    <rect x="1155" y="1200" width="192" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1251" y="1229" text-anchor="middle" class="white chip">.NET 10</text>
-    <rect x="1360" y="1200" width="250" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1485" y="1229" text-anchor="middle" class="white chip">ASP.NET Core</text>
-    <rect x="1623" y="1200" width="200" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1723" y="1229" text-anchor="middle" class="white chip">EF Core 10</text>
-    <rect x="1836" y="1200" width="210" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1941" y="1229" text-anchor="middle" class="white chip">SQL Server</text>
-    <rect x="2059" y="1200" width="175" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="2146" y="1229" text-anchor="middle" class="white chip">React</text>
-    <rect x="2247" y="1200" width="190" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="2342" y="1229" text-anchor="middle" class="white chip">SignalR</text>
-    <rect x="1155" y="1260" width="230" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1270" y="1289" text-anchor="middle" class="white chip">AutoMapper</text>
-    <rect x="1398" y="1260" width="190" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1493" y="1289" text-anchor="middle" class="white chip">MediatR</text>
-    <rect x="1601" y="1260" width="230" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1716" y="1289" text-anchor="middle" class="white chip">Gemini 3.8 Flash</text>
-    <text x="1870" y="1290" fill="#D8E3F5" font-size="18">AI outputs are advisory; financial figures come from accounting.</text>
+  <g filter="url(#shadow)">
+    <rect x="105" y="1210" width="2350" height="132" rx="24" fill="#fff" stroke="#E1E7EF" stroke-width="1.5"/>
+    <text x="137" y="1260" class="kicker" fill="#77869A"><tspan x="137">PROJECT</tspan><tspan x="137" dy="21">OUTCOMES</tspan></text>
+    <line x1="322" y1="1233" x2="322" y2="1318" stroke="#E1E7EF" stroke-width="2"/>
+    <circle cx="370" cy="1265" r="8" fill="#159DBB"/><text x="390" y="1272" font-size="17" font-weight="650">Connected end-to-end workflow</text>
+    <circle cx="823" cy="1265" r="8" fill="#7548A4"/><text x="843" y="1272" font-size="17" font-weight="650">Posted books anchor reports</text>
+    <circle cx="1261" cy="1265" r="8" fill="#2A9279"/><text x="1281" y="1272" font-size="17" font-weight="650">Scoped, accountable access</text>
+    <circle cx="1699" cy="1265" r="8" fill="#D57B2A"/><text x="1719" y="1272" font-size="17" font-weight="650">AI is advisory only</text>
+    <circle cx="2076" cy="1265" r="8" fill="#17396D"/><text x="2096" y="1272" font-size="17" font-weight="650">Business activity is traceable</text>
   </g>
-  <text x="84" y="1392" font-size="15" class="muted">FINORA · Financial services operations, connected from customer pipeline to accountable financial insight.</text>
+  <text x="105" y="1380" font-size="14" fill="#7B8798">FINORA · DEPI Graduation Project · Source: FINORA BRD, System Architecture, Database Requirements, Master 6-Sprint Plan and current project</text>
+  <text x="2455" y="1380" text-anchor="end" font-size="14" fill="#7B8798">One connected flow from customer pipeline to trusted financial insight.</text>
 </svg>

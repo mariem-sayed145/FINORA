@@ -55,6 +55,32 @@ services:
       start_period: 90s
     restart: unless-stopped
 
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend-development
+    image: finora-frontend:dev
+    container_name: finora-frontend
+    working_dir: /workspace/frontend
+    # Reconcile the mounted node_modules volume with package-lock.json at each
+    # start, then run Vite on the container interface for host access and HMR.
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0 --port 5173"
+    environment:
+      VITE_API_PROXY: "http://api:8080"
+      VITE_USE_POLLING: "true"
+    volumes:
+      - ./frontend:/workspace/frontend
+      - finora-frontend-node-modules:/workspace/frontend/node_modules
+    ports:
+      - "5173:5173"
+    depends_on:
+      api:
+        condition: service_healthy
+    init: true
+    restart: unless-stopped
+
 volumes:
   finora-db-data:
   finora-uploads:
+  finora-frontend-node-modules:

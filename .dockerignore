@@ -1,6 +1,8 @@
 # Build output and IDE state - never send these to the daemon
 **/bin/
 **/obj/
+**/node_modules/
+**/dist/
 **/.vs/
 **/.vscode/
 **/.idea/
