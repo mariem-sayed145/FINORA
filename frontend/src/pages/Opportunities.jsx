@@ -21,7 +21,7 @@ const OPEN_STAGES = ['Open', 'Proposal', 'Negotiation'];
 
 export default function Opportunities({ labels }) {
   const t = labels.get;
-  const [view, setView] = useState('board');
+  const [view, setView] = useState('list');
   const [stageFilter, setStageFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);

@@ -29,7 +29,7 @@ const nullIfBlank = (v) => (typeof v === 'string' && !v.trim() ? null : v);
 
 export default function Leads({ labels }) {
   const t = labels.get;
-  const [view, setView] = useState('board');
+  const [view, setView] = useState('list');
   const [statusFilter, setStatusFilter] = useState('All');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
