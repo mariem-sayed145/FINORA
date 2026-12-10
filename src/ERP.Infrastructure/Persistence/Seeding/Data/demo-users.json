@@ -1,0 +1,44 @@
+[
+  {
+    "Id": "c1000000-0000-0000-0000-000000000001",
+    "EmployeeNumber": "EMP-001",
+    "Email": "demo.management@finora.local",
+    "Password": "FinoraDemo@123",
+    "Role": "Management"
+  },
+  {
+    "Id": "c1000000-0000-0000-0000-000000000002",
+    "EmployeeNumber": "EMP-002",
+    "Email": "demo.finance@finora.local",
+    "Password": "FinoraDemo@123",
+    "Role": "Finance"
+  },
+  {
+    "Id": "c1000000-0000-0000-0000-000000000003",
+    "EmployeeNumber": "EMP-003",
+    "Email": "demo.hr@finora.local",
+    "Password": "FinoraDemo@123",
+    "Role": "HR"
+  },
+  {
+    "Id": "c1000000-0000-0000-0000-000000000004",
+    "EmployeeNumber": "EMP-004",
+    "Email": "demo.sales@finora.local",
+    "Password": "FinoraDemo@123",
+    "Role": "Sales"
+  },
+  {
+    "Id": "c1000000-0000-0000-0000-000000000005",
+    "EmployeeNumber": "EMP-005",
+    "Email": "demo.manager@finora.local",
+    "Password": "FinoraDemo@123",
+    "Role": "Manager"
+  },
+  {
+    "Id": "c1000000-0000-0000-0000-000000000006",
+    "EmployeeNumber": "EMP-006",
+    "Email": "demo.employee@finora.local",
+    "Password": "FinoraDemo@123",
+    "Role": "Employee"
+  }
+]

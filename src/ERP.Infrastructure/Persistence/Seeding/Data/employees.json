@@ -1,0 +1,110 @@
+[
+  {
+    "Id": "b1000000-0000-0000-0000-000000000001",
+    "EmployeeNumber": "EMP-001",
+    "FirstName": "Ahmed",
+    "LastName": "Hassan",
+    "Email": "ahmed.hassan@finora.local",
+    "PhoneNumber": "01000000001",
+    "JobTitle": "Managing Director",
+    "HireDate": "2025-01-01",
+    "DepartmentCode": "EXEC",
+    "ManagerNumber": null
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000002",
+    "EmployeeNumber": "EMP-002",
+    "FirstName": "Mona",
+    "LastName": "Ali",
+    "Email": "mona.ali@finora.local",
+    "PhoneNumber": "01000000002",
+    "JobTitle": "Finance Manager",
+    "HireDate": "2025-02-01",
+    "DepartmentCode": "FIN",
+    "ManagerNumber": "EMP-001"
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000003",
+    "EmployeeNumber": "EMP-003",
+    "FirstName": "Omar",
+    "LastName": "Khaled",
+    "Email": "omar.khaled@finora.local",
+    "PhoneNumber": "01000000003",
+    "JobTitle": "HR Specialist",
+    "HireDate": "2025-03-01",
+    "DepartmentCode": "HR",
+    "ManagerNumber": "EMP-001"
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000004",
+    "EmployeeNumber": "EMP-004",
+    "FirstName": "Sara",
+    "LastName": "Mohamed",
+    "Email": "sara.mohamed@finora.local",
+    "PhoneNumber": "01000000004",
+    "JobTitle": "Sales Executive",
+    "HireDate": "2025-04-01",
+    "DepartmentCode": "SALES",
+    "ManagerNumber": "EMP-001"
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000005",
+    "EmployeeNumber": "EMP-005",
+    "FirstName": "Youssef",
+    "LastName": "Mahmoud",
+    "Email": "youssef.mahmoud@finora.local",
+    "PhoneNumber": "01000000005",
+    "JobTitle": "Operations Manager",
+    "HireDate": "2025-05-01",
+    "DepartmentCode": "OPS",
+    "ManagerNumber": "EMP-001"
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000006",
+    "EmployeeNumber": "EMP-006",
+    "FirstName": "Nour",
+    "LastName": "Samir",
+    "Email": "nour.samir@finora.local",
+    "PhoneNumber": "01000000006",
+    "JobTitle": "Accountant",
+    "HireDate": "2025-06-01",
+    "DepartmentCode": "FIN",
+    "ManagerNumber": "EMP-002"
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000007",
+    "EmployeeNumber": "EMP-007",
+    "FirstName": "Ali",
+    "LastName": "Tarek",
+    "Email": "ali.tarek@finora.local",
+    "PhoneNumber": "01000000007",
+    "JobTitle": "Auditor",
+    "HireDate": "2025-07-01",
+    "DepartmentCode": "AUDIT",
+    "ManagerNumber": "EMP-005"
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000008",
+    "EmployeeNumber": "EMP-008",
+    "FirstName": "Laila",
+    "LastName": "Ashraf",
+    "Email": "laila.ashraf@finora.local",
+    "PhoneNumber": "01000000008",
+    "JobTitle": "Tax Consultant",
+    "HireDate": "2025-08-01",
+    "DepartmentCode": "TAX",
+    "ManagerNumber": "EMP-005"
+  },
+  {
+    "Id": "b1000000-0000-0000-0000-000000000009",
+    "EmployeeNumber": "EMP-009",
+    "FirstName": "Karim",
+    "LastName": "Adel",
+    "Email": "karim.adel@finora.local",
+    "PhoneNumber": "01000000009",
+    "JobTitle": "IT Specialist",
+    "HireDate": "2025-09-01",
+    "DepartmentCode": "IT",
+    "ManagerNumber": "EMP-005"
+  }
+]
