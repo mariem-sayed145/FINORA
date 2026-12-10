@@ -4,6 +4,17 @@
 # produces the image, it still needs a SQL Server reachable through the
 # ConnectionStrings__FinoraConnection environment variable.
 
+# ---------- frontend development ----------
+# Compose selects this target for the hot-reloading Vite development server.
+# The default image target remains the API runtime stage below.
+FROM node:22-alpine AS frontend-development
+WORKDIR /workspace/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+EXPOSE 5173
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+
 # ---------- build ----------
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
