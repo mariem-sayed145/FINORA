@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" role="img" aria-labelledby="title desc">
+  <title id="title">FINORA — Financial ERP Project Roadmap</title>
+  <desc id="desc">A single-slide executive roadmap infographic for FINORA, a connected financial ERP for professional services, with business challenge, lifecycle workflow, architecture, AI capabilities, technology stack, development plan and deliverables.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F7FAFF"/><stop offset="1" stop-color="#EEF2FB"/></linearGradient>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#153A72"/><stop offset="1" stop-color="#6439A5"/></linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#0EA5C6"/><stop offset="1" stop-color="#5179E8"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#1B3766" flood-opacity=".09"/></filter>
+    <style>
+      text{font-family:Inter,"Segoe UI",Arial,sans-serif;fill:#172B4D} .muted{fill:#60718A}.small{font-size:17px}.body{font-size:20px}.label{font-size:16px;font-weight:700;letter-spacing:2px}.card{fill:#fff;stroke:#DFE7F2;stroke-width:1.5}.heading{font-size:27px;font-weight:750}.section{font-size:19px;font-weight:750;letter-spacing:1.4px}.chip{font-size:17px;font-weight:650}.white{fill:#fff}.accent{fill:#5A42B8}.blue{fill:#176B91}.green{fill:#1D8763}.orange{fill:#B66A18}.line{stroke:#CCD8E8;stroke-width:3;fill:none;stroke-linecap:round;stroke-linejoin:round}
+    </style>
+  </defs>
+  <rect width="2560" height="1440" fill="url(#bg)"/>
+  <circle cx="2420" cy="75" r="230" fill="#D8E7FB" opacity=".25"/><circle cx="65" cy="1290" r="270" fill="#D9D0F4" opacity=".16"/>
+
+  <!-- Header -->
+  <g>
+    <rect x="82" y="48" width="82" height="82" rx="23" fill="url(#brand)"/>
+    <text x="123" y="101" text-anchor="middle" class="white" font-size="27" font-weight="800" letter-spacing="1">DEPI</text>
+    <text x="184" y="76" font-size="17" font-weight="700" letter-spacing="1.6" fill="#536783">DIGITAL EGYPT PIONEERS INITIATIVE</text>
+    <text x="184" y="111" font-size="21" font-weight="700">Track: <tspan fill="#5A42B8">Full Stack .NET</tspan></text>
+    <line x1="565" y1="57" x2="565" y2="127" stroke="#D6DEEA" stroke-width="2"/>
+    <text x="610" y="112" font-size="62" font-weight="850" letter-spacing="5" fill="#163B70">FINORA</text>
+    <text x="875" y="108" font-size="21" font-weight="650" fill="#526781">FINANCIAL ERP  ·  PROJECT ROADMAP</text>
+    <rect x="2080" y="62" width="398" height="54" rx="27" fill="#E8F6F5" stroke="#C9E8E4"/>
+    <circle cx="2112" cy="89" r="8" fill="#23A17D"/>
+    <text x="2133" y="96" font-size="17" font-weight="700" fill="#267663">ONE CONNECTED, AUDITABLE FLOW</text>
+  </g>
+
+  <text x="84" y="184" font-size="20" class="muted">From the first sales lead to trusted financial insight — one system connecting the work behind the numbers.</text>
+
+  <!-- Business case row -->
+  <g filter="url(#shadow)">
+    <rect class="card" x="82" y="218" width="570" height="218" rx="24"/>
+    <rect x="82" y="218" width="10" height="218" rx="5" fill="#E8953A"/>
+    <circle cx="128" cy="268" r="21" fill="#FFF1DF"/><path d="M119 261h18M119 268h12M119 275h15" stroke="#C87721" stroke-width="3" stroke-linecap="round"/>
+    <text x="166" y="277" class="heading">The business challenge</text>
+    <text x="120" y="322" class="body">Disconnected sales, delivery &amp; finance</text>
+    <text x="120" y="357" class="body muted">Duplicate entry · unbilled work · delayed reporting</text>
+    <text x="120" y="400" class="small" fill="#B66A18" font-weight="700">Impact: leakage, inconsistent figures, slower decisions</text>
+
+    <rect class="card" x="680" y="218" width="1045" height="218" rx="24"/>
+    <rect x="680" y="218" width="10" height="218" rx="5" fill="url(#cyan)"/>
+    <circle cx="726" cy="268" r="21" fill="#E4F6FA"/><path d="M716 268h20m-7-8 8 8-8 8" stroke="#1684A5" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="764" y="277" class="heading">The solution · FINORA</text>
+    <text x="718" y="322" class="body">A financial-services ERP that links commercial work, service delivery and finance.</text>
+    <rect x="718" y="345" width="292" height="51" rx="15" fill="#EDF3FC"/><text x="864" y="377" text-anchor="middle" class="chip">One operational lifecycle</text>
+    <rect x="1022" y="345" width="301" height="51" rx="15" fill="#EAF7F2"/><text x="1172" y="377" text-anchor="middle" class="chip" fill="#23775F">Accounting = financial truth</text>
+    <rect x="1335" y="345" width="350" height="51" rx="15" fill="#F1EDFA"/><text x="1510" y="377" text-anchor="middle" class="chip" fill="#6245A0">AI advises · people decide</text>
+    <text x="718" y="421" class="small muted">Designed for management · finance · sales · HR · service delivery</text>
+
+    <rect class="card" x="1753" y="218" width="725" height="218" rx="24"/>
+    <rect x="1753" y="218" width="10" height="218" rx="5" fill="#7549BE"/>
+    <circle cx="1799" cy="268" r="21" fill="#F0EAFB"/><path d="M1799 255v26m-10-18 20 10m0-10-20 10" stroke="#7048B4" stroke-width="2.5"/>
+    <text x="1837" y="277" class="heading">Built for connected decisions</text>
+    <text x="1791" y="319" font-size="19" font-weight="600">Gemini advisory · anomaly detection</text>
+    <text x="1791" y="350" font-size="19" font-weight="600">Cash-flow forecasts · report summaries</text>
+    <text x="1791" y="381" font-size="19" font-weight="600">SignalR real-time notifications</text>
+    <text x="1791" y="412" class="small muted">Scoped access · background jobs · audit trail</text>
+  </g>
+
+  <!-- Lifecycle -->
+  <text x="84" y="488" class="section" fill="#56708E">END-TO-END BUSINESS WORKFLOW</text>
+  <text x="2474" y="488" text-anchor="end" class="small muted">Each stage carries context forward; reports trace back to source activity.</text>
+  <g filter="url(#shadow)">
+    <rect class="card" x="82" y="511" width="2396" height="228" rx="24"/>
+    <path d="M315 621H530M760 621H975M1205 621H1420M1650 621H1865M2095 621H2265" class="line"/>
+    <path d="m520 612 12 9-12 9m435-18 12 9-12 9m435-18 12 9-12 9m435-18 12 9-12 9m400-18 12 9-12 9" stroke="#8499B5" stroke-width="3" fill="none"/>
+    <g><circle cx="180" cy="585" r="27" fill="#E7F3FC"/><text x="180" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#2676A6">01</text><text x="180" y="645" text-anchor="middle" font-size="24" font-weight="750">COMMERCIAL</text><text x="180" y="681" text-anchor="middle" class="small muted">Lead · Opportunity · Client</text></g>
+    <g><circle cx="645" cy="585" r="27" fill="#F0EAFB"/><text x="645" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#7549BE">02</text><text x="645" y="645" text-anchor="middle" font-size="24" font-weight="750">CONTRACT &amp; DELIVERY</text><text x="645" y="681" text-anchor="middle" class="small muted">Service · Assignment · Task</text></g>
+    <g><circle cx="1090" cy="585" r="27" fill="#E6F7F2"/><text x="1090" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#22856A">03</text><text x="1090" y="645" text-anchor="middle" font-size="24" font-weight="750">WORK RECORD</text><text x="1090" y="681" text-anchor="middle" class="small muted">Document · Timesheet · Expense</text></g>
+    <g><circle cx="1535" cy="585" r="27" fill="#FFF2E2"/><text x="1535" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#C47822">04</text><text x="1535" y="645" text-anchor="middle" font-size="24" font-weight="750">BILL &amp; SETTLE</text><text x="1535" y="681" text-anchor="middle" class="small muted">Invoice · Payment</text></g>
+    <g><circle cx="1980" cy="585" r="27" fill="#EAF0FC"/><text x="1980" y="592" text-anchor="middle" font-size="20" font-weight="800" fill="#3B64B3">05</text><text x="1980" y="645" text-anchor="middle" font-size="24" font-weight="750">ACCOUNT &amp; INSIGHT</text><text x="1980" y="681" text-anchor="middle" class="small muted">Ledger · Reports · Dashboard · AI</text></g>
+  </g>
+
+  <!-- Architecture -->
+  <text x="84" y="791" class="section" fill="#56708E">SYSTEM ARCHITECTURE</text>
+  <text x="2474" y="791" text-anchor="end" class="small muted">Clean Architecture · CQRS-style separation · modular backend</text>
+  <g filter="url(#shadow)">
+    <rect class="card" x="82" y="814" width="2396" height="205" rx="24"/>
+    <g>
+      <rect x="110" y="855" width="300" height="108" rx="18" fill="#E9F4FB" stroke="#CFE4F2"/><text x="260" y="895" text-anchor="middle" class="label" fill="#2779A6">WEB CLIENT</text><text x="260" y="931" text-anchor="middle" font-size="25" font-weight="750">React 19</text>
+      <text x="431" y="921" font-size="35" fill="#8EA0B7">›</text>
+      <rect x="463" y="855" width="330" height="108" rx="18" fill="#EDF0FC" stroke="#D8DDF5"/><text x="628" y="895" text-anchor="middle" class="label" fill="#596BB0">PRESENTATION</text><text x="628" y="931" text-anchor="middle" font-size="25" font-weight="750">ASP.NET Core API</text>
+      <text x="814" y="921" font-size="35" fill="#8EA0B7">›</text>
+      <rect x="846" y="855" width="335" height="108" rx="18" fill="#F1EDFA" stroke="#E3D9F5"/><text x="1013" y="895" text-anchor="middle" class="label" fill="#7652B3">APPLICATION</text><text x="1013" y="931" text-anchor="middle" font-size="24" font-weight="750">MediatR · use cases</text>
+      <text x="1202" y="921" font-size="35" fill="#8EA0B7">›</text>
+      <rect x="1234" y="855" width="280" height="108" rx="18" fill="#EAF7F2" stroke="#D0EBDD"/><text x="1374" y="895" text-anchor="middle" class="label" fill="#258369">DOMAIN</text><text x="1374" y="931" text-anchor="middle" font-size="25" font-weight="750">Business rules</text>
+      <text x="1535" y="921" font-size="35" fill="#8EA0B7">›</text>
+      <rect x="1567" y="855" width="430" height="108" rx="18" fill="#FFF5E9" stroke="#F3E3CB"/><text x="1782" y="895" text-anchor="middle" class="label" fill="#AF7229">INFRASTRUCTURE</text><text x="1782" y="931" text-anchor="middle" font-size="23" font-weight="750">EF Core · Identity · SignalR · jobs</text>
+      <text x="2018" y="921" font-size="35" fill="#8EA0B7">›</text>
+      <rect x="2050" y="855" width="385" height="108" rx="18" fill="#E9F4FB" stroke="#CFE4F2"/><text x="2242" y="895" text-anchor="middle" class="label" fill="#2779A6">SYSTEM OF RECORD</text><text x="2242" y="931" text-anchor="middle" font-size="25" font-weight="750">SQL Server</text>
+    </g>
+    <text x="1280" y="993" text-anchor="middle" class="small muted">External Gemini provider supplies advisory analysis from scoped financial context · SignalR delivers live updates · accounting remains authoritative</text>
+  </g>
+
+  <!-- Plan and deliverables -->
+  <text x="84" y="1070" class="section" fill="#56708E">DEVELOPMENT ROADMAP · 6 PLANNED SPRINTS</text>
+  <g>
+    <path d="M190 1132H2380" class="line"/>
+    <g fill="#fff" stroke="#B7C9DF" stroke-width="3">
+      <circle cx="205" cy="1132" r="14"/><circle cx="625" cy="1132" r="14"/><circle cx="1045" cy="1132" r="14"/><circle cx="1465" cy="1132" r="14"/><circle cx="1885" cy="1132" r="14"/><circle cx="2305" cy="1132" r="14"/>
+    </g>
+    <g text-anchor="middle"><text x="205" y="1110" class="chip">01 · Foundation &amp; security</text><text x="625" y="1110" class="chip">02 · Identity, org &amp; CRM</text><text x="1045" y="1110" class="chip">03 · Contracts &amp; operations</text><text x="1465" y="1110" class="chip">04 · Billing &amp; expenses</text><text x="1885" y="1110" class="chip">05 · Accounting &amp; reports</text><text x="2305" y="1110" class="chip">06 · Integration &amp; delivery</text></g>
+  </g>
+  <rect x="82" y="1172" width="2396" height="176" rx="24" fill="url(#brand)"/>
+  <text x="122" y="1215" class="white label">DELIVERABLES &amp; TECHNOLOGY</text>
+  <text x="122" y="1260" class="white" font-size="23" font-weight="700">Integrated ERP web app</text><text x="122" y="1298" fill="#D8E3F5" font-size="18">REST API · OpenAPI · SQL Server data model · real-time notifications · AI-assisted analysis</text>
+  <line x1="1115" y1="1200" x2="1115" y2="1320" stroke="#FFFFFF" stroke-opacity=".25" stroke-width="2"/>
+  <g>
+    <rect x="1155" y="1200" width="192" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1251" y="1229" text-anchor="middle" class="white chip">.NET 10</text>
+    <rect x="1360" y="1200" width="250" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1485" y="1229" text-anchor="middle" class="white chip">ASP.NET Core</text>
+    <rect x="1623" y="1200" width="200" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1723" y="1229" text-anchor="middle" class="white chip">EF Core 10</text>
+    <rect x="1836" y="1200" width="210" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1941" y="1229" text-anchor="middle" class="white chip">SQL Server</text>
+    <rect x="2059" y="1200" width="175" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="2146" y="1229" text-anchor="middle" class="white chip">React</text>
+    <rect x="2247" y="1200" width="190" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="2342" y="1229" text-anchor="middle" class="white chip">SignalR</text>
+    <rect x="1155" y="1260" width="230" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1270" y="1289" text-anchor="middle" class="white chip">AutoMapper</text>
+    <rect x="1398" y="1260" width="190" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1493" y="1289" text-anchor="middle" class="white chip">MediatR</text>
+    <rect x="1601" y="1260" width="230" height="44" rx="22" fill="#FFFFFF" fill-opacity=".14"/><text x="1716" y="1289" text-anchor="middle" class="white chip">Gemini 3.8 Flash</text>
+    <text x="1870" y="1290" fill="#D8E3F5" font-size="18">AI outputs are advisory; financial figures come from accounting.</text>
+  </g>
+  <text x="84" y="1392" font-size="15" class="muted">FINORA · Financial services operations, connected from customer pipeline to accountable financial insight.</text>
+</svg>
