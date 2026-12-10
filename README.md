@@ -102,6 +102,109 @@ Finora/
 
 - [.NET 8.0 SDK](https://dotnet.microsoft.com/download) or higher
 
+## Run with Docker (Recommended)
+
+Docker Compose is the recommended way to run Finora locally. It starts the API and SQL Server database in separate containers and configures their communication automatically.
+
+### Prerequisites
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+- Git
+
+### Steps
+
+1. Clone the repository:
+
+```bash
+git clone https://github.com/USERNAME/FINORA.git
+cd FINORA
+```
+
+2. Create your environment file:
+
+```powershell
+copy .env.example .env
+```
+
+3. Build and start the containers:
+
+```bash
+docker compose up -d --build
+```
+
+4. Check the container status:
+
+```bash
+docker compose ps
+```
+
+Wait until the database is healthy and the API container is running.
+
+### Access the API
+
+- API Base URL: `http://localhost:8080`
+- Swagger UI: `http://localhost:8080/swagger` (if enabled in the current environment)
+
+### Useful Docker Commands
+
+Stop the containers:
+
+```bash
+docker compose down
+```
+
+View API logs:
+
+```bash
+docker compose logs api
+```
+
+View database logs:
+
+```bash
+docker compose logs db
+```
+
+Restart the services:
+
+```bash
+docker compose restart
+```
+
+Rebuild and restart:
+
+```bash
+docker compose up -d --build
+```
+
+> **Note:** Database data may be persisted using Docker volumes. Running `docker compose down` does not normally delete named volumes. Avoid `docker compose down -v` unless you intentionally want to delete the persisted database data.
+
+---
+
+## Environment Configuration
+
+Finora uses environment variables to configure database connectivity and other application settings.
+
+- Copy `.env.example` to `.env`.
+- Configure the required values before starting the application.
+- Never commit `.env` or expose production credentials, API keys, or secrets.
+- Keep `.env.example` updated with placeholder values for all required variables.
+
+---
+
+## Database & Migrations
+
+Finora uses Entity Framework Core with SQL Server.
+
+When running through Docker:
+
+- SQL Server starts as a separate container.
+- The API connects to the database through the Docker Compose service name.
+- Database migrations are applied during API startup.
+- Initial seed data is created when configured by the application.
+
+
+
 ### Build
 
 ```powershell

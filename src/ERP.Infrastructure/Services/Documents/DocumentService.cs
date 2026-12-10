@@ -572,8 +572,8 @@ public sealed class DocumentService : IDocumentService
             Category = document.Category,
             ContentType = document.ContentType,
             SizeBytes = document.FileSizeBytes,
-            UploadedAt = EF.Property<DateTime>(document, "CreatedAt"),
-            UploadedBy = EF.Property<Guid>(document, "CreatedBy"),
+            UploadedAt = document.CreatedAt,
+            UploadedBy = document.CreatedBy ?? Guid.Empty,
             Description = document.Description,
             IsDeleted = document.IsDeleted,
 

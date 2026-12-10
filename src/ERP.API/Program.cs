@@ -8,6 +8,7 @@ using ERP.Application;
 using ERP.Infrastructure;
 using ERP.Infrastructure.Persistence.Context;
 using ERP.Infrastructure.Persistence.Seeding;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -128,6 +129,9 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<FinoraDbContext>();
     var databaseSeeder = scope.ServiceProvider.GetRequiredService<DatabaseSeeder>();
+    // Apply any pending EF Core migrations first, so a fresh SQL Server (Docker)
+    // has the schema before the seeder runs. No-op when the database is current.
+    await dbContext.Database.MigrateAsync();
     await databaseSeeder.SeedAsync(dbContext);
 }
 
