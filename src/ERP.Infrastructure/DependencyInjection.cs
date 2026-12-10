@@ -105,6 +105,7 @@ public static class DependencyInjection
         services.AddScoped<IEntitySeeding, AccountSeeding>();
         services.AddScoped<IEntitySeeding, ServiceSeeding>();
         services.AddScoped<IEntitySeeding, ExpenseCategorySeeding>();
+        services.AddScoped<IEntitySeeding, DepartmentSeeding>();
         services.AddScoped<IEntitySeeding, IdentitySeeding>();
         services.AddScoped<DatabaseSeeder>();
 

@@ -1,0 +1,66 @@
+[
+  {
+    "Id": "a1000000-0000-0000-0000-000000000001",
+    "Code": "EXEC",
+    "Name": "Executive Management",
+    "Description": "Executive leadership and management.",
+    "IsActive": true,
+    "ParentCode": null
+  },
+  {
+    "Id": "a1000000-0000-0000-0000-000000000002",
+    "Code": "FIN",
+    "Name": "Finance",
+    "Description": "Accounting, financial operations, and reporting.",
+    "IsActive": true,
+    "ParentCode": null
+  },
+  {
+    "Id": "a1000000-0000-0000-0000-000000000003",
+    "Code": "HR",
+    "Name": "Human Resources",
+    "Description": "Human resources and employee administration.",
+    "IsActive": true,
+    "ParentCode": null
+  },
+  {
+    "Id": "a1000000-0000-0000-0000-000000000004",
+    "Code": "SALES",
+    "Name": "Sales",
+    "Description": "Sales and client acquisition.",
+    "IsActive": true,
+    "ParentCode": null
+  },
+  {
+    "Id": "a1000000-0000-0000-0000-000000000005",
+    "Code": "OPS",
+    "Name": "Operations",
+    "Description": "Business and service operations.",
+    "IsActive": true,
+    "ParentCode": null
+  },
+  {
+    "Id": "a1000000-0000-0000-0000-000000000006",
+    "Code": "IT",
+    "Name": "Information Technology",
+    "Description": "Technology and technical support.",
+    "IsActive": true,
+    "ParentCode": "OPS"
+  },
+  {
+    "Id": "a1000000-0000-0000-0000-000000000007",
+    "Code": "AUDIT",
+    "Name": "Audit",
+    "Description": "Audit and assurance services.",
+    "IsActive": true,
+    "ParentCode": "OPS"
+  },
+  {
+    "Id": "a1000000-0000-0000-0000-000000000008",
+    "Code": "TAX",
+    "Name": "Tax",
+    "Description": "Tax consulting and compliance.",
+    "IsActive": true,
+    "ParentCode": "OPS"
+  }
+]
