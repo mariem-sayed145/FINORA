@@ -1,4 +1,5 @@
 using System.Text;
+using System.Security.Claims;
 using ERP.API.Authorization;
 using ERP.API.Extensions;
 using ERP.API.Hubs;
@@ -38,10 +39,10 @@ builder.Services.AddRateLimiter(options =>
 
     var window = TimeSpan.FromMinutes(builder.Configuration.GetValue("RateLimiting:WindowMinutes", 1));
     options.AddPolicy("api", context => RateLimitPartition.GetFixedWindowLimiter(
-        context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        GetRateLimitPartitionKey(context),
         _ => new FixedWindowRateLimiterOptions
         {
-            PermitLimit = builder.Configuration.GetValue("RateLimiting:PermitLimit", 120),
+            PermitLimit = builder.Configuration.GetValue("RateLimiting:PermitLimit", 300),
             Window = window,
             QueueLimit = 0,
             AutoReplenishment = true
@@ -56,6 +57,19 @@ builder.Services.AddRateLimiter(options =>
             AutoReplenishment = true
         }));
 });
+
+static string GetRateLimitPartitionKey(HttpContext context)
+{
+    if (context.User.Identity?.IsAuthenticated == true)
+    {
+        var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier) ??
+                     context.User.FindFirstValue("sub");
+        if (!string.IsNullOrWhiteSpace(userId))
+            return $"user:{userId}";
+    }
+
+    return $"ip:{context.Connection.RemoteIpAddress?.MapToIPv6().ToString() ?? "unknown"}";
+}
 
 var jwtSettings = builder.Configuration.GetSection("Jwt");
 var key = Encoding.UTF8.GetBytes(jwtSettings["Key"]!);
@@ -132,9 +146,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-app.UseRateLimiter();
-
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseMiddleware<AccountEnforcementMiddleware>();
 app.UseAuthorization();
 
