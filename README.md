@@ -12,8 +12,8 @@
 <h2 align="center" style="color: #fcfcffff;"> Project Infographics</h2>
 <p align="center"><img src="Documentation/FINORA-Roadmap-Infographic.svg" alt="FINORA project roadmap" width="100%" /></p>
 
-<h2 align="center" style="color: #fcfcffff;"> Dashboard</h2>
-<p align="center"><img src="Documentation/Presentation/dashboard.png" alt="Dashboard" width="100%" /></p>
+<h2 align="center" style="color: #fcfcffff;"> Dashboard</h2> 
+<p align="center"><img src="Documentation/Presentation/Dashboard.png" alt="Dashboard" width="100%" /></p>
 
 <h2 align="center" style="color: #fcfcffff;"> AI Analysis For FINORA</h2>
 <p align="center"><img src="Documentation/Presentation/AI-Analysis-For-FINORA.png" alt="FINORA AI Analysis" width="100%" /></p>
