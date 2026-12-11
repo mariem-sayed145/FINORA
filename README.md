@@ -3,7 +3,7 @@
 **Finora** is an enterprise-grade Financial ERP (Enterprise Resource Planning) platform built with ASP.NET Core Web API following Clean Architecture and CQRS principles.
 
 ---
-
+<img src="Documentation/FINORA-Roadmap-Infographic.svg"/>
 ## Architecture Overview
 
 Finora is structured around strict Clean Architecture boundaries:
