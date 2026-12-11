@@ -747,6 +747,15 @@ tbody tr:hover { background: var(--hover-bg); }
   padding: 14px;
   background: var(--ok-bg);
 }
+.ai-analysis-number {
+  min-width: 0;
+  max-width: 100%;
+  font-size: clamp(12px, 1.1vw, 18px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-variant-numeric: tabular-nums;
+}
 .ai-commentary-box {
   border: 1px solid var(--border);
   border-radius: 10px;

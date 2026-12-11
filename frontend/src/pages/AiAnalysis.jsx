@@ -828,7 +828,7 @@ export default function AiAnalysis({ labels }) {
                       {parsedResult.calculatedFacts.map((fact, idx) => (
                         <div key={idx} className="card" style={{ padding: 12 }}>
                           <div className="muted" style={{ fontSize: 11 }}>{fact.label}</div>
-                          <div className="kpi-val" style={{ fontSize: 19, marginTop: 4 }}>{formatMoney(fact.value)}</div>
+                          <div className="kpi-val ai-analysis-number" style={{ marginTop: 4 }}>{formatMoney(fact.value)}</div>
                           <div className="muted" style={{ fontSize: 10, marginTop: 4 }}>
                             {fact.period?.from} → {fact.period?.to}
                           </div>
@@ -842,7 +842,7 @@ export default function AiAnalysis({ labels }) {
                       ].map(([label, value]) => (
                         <div className="card" key={label} style={{ padding: 12 }}>
                           <div className="muted" style={{ fontSize: 11 }}>{t(label, label === 'Net margin' ? 'هامش صافي الربح' : 'المصروفات إلى الإيرادات')}</div>
-                          <div className="kpi-val" style={{ fontSize: 18, marginTop: 4 }}>
+                          <div className="kpi-val ai-analysis-number" style={{ marginTop: 4 }}>
                             {value == null ? '—' : `${Number(value).toFixed(2)}%`}
                           </div>
                           {value == null && (
