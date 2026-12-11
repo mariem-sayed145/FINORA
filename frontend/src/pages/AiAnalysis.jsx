@@ -783,7 +783,7 @@ export default function AiAnalysis({ labels }) {
           {selectedJob?.status === 'Failed' && (
             <div className="err-box">
               <b>{t('Job Failed', 'فشلت المهمة')}</b>
-              <div style={{ marginTop: 4 }}>{selectedJob.errorMessage || t('Execution failed on backend.', 'فشل التنفيذ في الخادم.')}</div>
+              <div style={{ marginTop: 4 }}>{selectedJob.errorSummary || selectedJob.errorMessage || t('Execution failed on backend.', 'فشل التنفيذ في الخادم.')}</div>
             </div>
           )}
 
@@ -823,17 +823,73 @@ export default function AiAnalysis({ labels }) {
                 </div>
 
                 {parsedResult.type === 'AiFinancialAnalysis' && Array.isArray(parsedResult.calculatedFacts) && (
-                  <div className="grid g3">
-                    {parsedResult.calculatedFacts.map((fact, idx) => (
-                      <div key={idx} className="card" style={{ padding: 12 }}>
-                        <div className="muted" style={{ fontSize: 11 }}>{fact.label}</div>
-                        <div className="kpi-val" style={{ fontSize: 19, marginTop: 4 }}>{formatMoney(fact.value)}</div>
-                        <div className="muted" style={{ fontSize: 10, marginTop: 4 }}>
-                          {fact.period?.from} → {fact.period?.to}
+                  <>
+                    <div className="grid g3">
+                      {parsedResult.calculatedFacts.map((fact, idx) => (
+                        <div key={idx} className="card" style={{ padding: 12 }}>
+                          <div className="muted" style={{ fontSize: 11 }}>{fact.label}</div>
+                          <div className="kpi-val" style={{ fontSize: 19, marginTop: 4 }}>{formatMoney(fact.value)}</div>
+                          <div className="muted" style={{ fontSize: 10, marginTop: 4 }}>
+                            {fact.period?.from} → {fact.period?.to}
+                          </div>
                         </div>
+                      ))}
+                    </div>
+                    <div className="grid g2" style={{ marginTop: 12 }}>
+                      {[
+                        ['Net margin', parsedResult.metrics?.netMarginPercent],
+                        ['Expenses / revenue', parsedResult.metrics?.expenseToRevenuePercent],
+                      ].map(([label, value]) => (
+                        <div className="card" key={label} style={{ padding: 12 }}>
+                          <div className="muted" style={{ fontSize: 11 }}>{t(label, label === 'Net margin' ? 'هامش صافي الربح' : 'المصروفات إلى الإيرادات')}</div>
+                          <div className="kpi-val" style={{ fontSize: 18, marginTop: 4 }}>
+                            {value == null ? '—' : `${Number(value).toFixed(2)}%`}
+                          </div>
+                          {value == null && (
+                            <div className="muted" style={{ fontSize: 10, marginTop: 4 }}>
+                              {t('Unavailable when revenue is zero.', 'غير متاح عندما تكون الإيرادات صفرًا.')}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    {parsedResult.accountBreakdown && (
+                      <div className="grid g2" style={{ marginTop: 12 }}>
+                        {[
+                          ['Revenue accounts', 'الإيرادات حسب الحساب', parsedResult.accountBreakdown.revenue],
+                          ['Expense accounts', 'المصروفات حسب الحساب', parsedResult.accountBreakdown.expenses],
+                        ].map(([title, titleAr, rows]) => (
+                          <div className="card" key={title} style={{ padding: 12 }}>
+                            <strong style={{ fontSize: 12 }}>{t(title, titleAr)}</strong>
+                            {Array.isArray(rows) && rows.length > 0 ? (
+                              <div className="table-wrap" style={{ marginTop: 8 }}>
+                                <table>
+                                  <thead>
+                                    <tr>
+                                      <th>{t('Account', 'الحساب')}</th>
+                                      <th style={{ textAlign: 'end' }}>{t('Amount', 'القيمة')}</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {rows.map((row, idx) => (
+                                      <tr key={`${row.account}-${idx}`}>
+                                        <td>{row.account}</td>
+                                        <td className="mono" style={{ textAlign: 'end' }}>{formatMoney(row.amount)}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            ) : (
+                              <div className="muted" style={{ fontSize: 11, marginTop: 8 }}>
+                                {t('No posted account lines in this period.', 'لا توجد قيود مرحّلة لهذا الحساب في الفترة.')}
+                              </div>
+                            )}
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
+                    )}
+                  </>
                 )}
 
                 {parsedResult.type === 'AiAnomalyDetection' && (
