@@ -54,9 +54,10 @@ public sealed class PaymentsController : ControllerBase
     public async Task<ActionResult<PaymentResultDto>> Record(
         Guid invoiceId,
         [FromBody] CreatePaymentDto dto,
+        [FromHeader(Name = IdempotencyHeaderName)] string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        var idempotencyError = ValidateIdempotencyKey();
+        var idempotencyError = ValidateIdempotencyKey(idempotencyKey);
 
         if (idempotencyError is not null)
             return idempotencyError;
@@ -138,9 +139,10 @@ public sealed class PaymentsController : ControllerBase
     public async Task<ActionResult<PaymentResultDto>> Reverse(
         Guid paymentId,
         [FromBody] ReversePaymentDto dto,
+        [FromHeader(Name = IdempotencyHeaderName)] string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        var idempotencyError = ValidateIdempotencyKey();
+        var idempotencyError = ValidateIdempotencyKey(idempotencyKey);
 
         if (idempotencyError is not null)
             return idempotencyError;
@@ -176,10 +178,9 @@ public sealed class PaymentsController : ControllerBase
     /// Validates the required financial idempotency key header.
     /// Returns a 400 result when it is missing or malformed.
     /// </summary>
-    private BadRequestObjectResult? ValidateIdempotencyKey()
+    private BadRequestObjectResult? ValidateIdempotencyKey(string? raw)
     {
-        if (!Request.Headers.TryGetValue(IdempotencyHeaderName, out var raw) ||
-            string.IsNullOrWhiteSpace(raw))
+        if (string.IsNullOrWhiteSpace(raw))
         {
             return new BadRequestObjectResult(
                 $"The {IdempotencyHeaderName} header is required for this operation.");

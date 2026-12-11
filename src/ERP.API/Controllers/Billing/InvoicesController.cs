@@ -75,9 +75,10 @@ public sealed class InvoicesController : ControllerBase
     [Authorize(Policy = PermissionConstants.Billing.InvoicesCreate)]
     public async Task<ActionResult<InvoiceDto>> Create(
         [FromBody] CreateInvoiceDto dto,
+        [FromHeader(Name = IdempotencyHeaderName)] string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        var idempotencyError = ValidateIdempotencyKey();
+        var idempotencyError = ValidateIdempotencyKey(idempotencyKey);
 
         if (idempotencyError is not null)
             return idempotencyError;
@@ -210,9 +211,10 @@ public sealed class InvoicesController : ControllerBase
     public async Task<ActionResult<InvoiceDto>> Issue(
         Guid id,
         [FromBody] IssueInvoiceDto dto,
+        [FromHeader(Name = IdempotencyHeaderName)] string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        var idempotencyError = ValidateIdempotencyKey();
+        var idempotencyError = ValidateIdempotencyKey(idempotencyKey);
 
         if (idempotencyError is not null)
             return idempotencyError;
@@ -246,9 +248,10 @@ public sealed class InvoicesController : ControllerBase
     public async Task<ActionResult<InvoiceDto>> Cancel(
         Guid id,
         [FromBody] CancelInvoiceDto dto,
+        [FromHeader(Name = IdempotencyHeaderName)] string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        var idempotencyError = ValidateIdempotencyKey();
+        var idempotencyError = ValidateIdempotencyKey(idempotencyKey);
 
         if (idempotencyError is not null)
             return idempotencyError;
@@ -266,9 +269,10 @@ public sealed class InvoicesController : ControllerBase
     public async Task<ActionResult<CreditNoteDto>> Credit(
         Guid id,
         [FromBody] CreditInvoiceDto dto,
+        [FromHeader(Name = IdempotencyHeaderName)] string? idempotencyKey,
         CancellationToken cancellationToken)
     {
-        var idempotencyError = ValidateIdempotencyKey();
+        var idempotencyError = ValidateIdempotencyKey(idempotencyKey);
 
         if (idempotencyError is not null)
             return idempotencyError;
@@ -331,10 +335,9 @@ public sealed class InvoicesController : ControllerBase
     /// Validates the optional-but-required-when-present financial idempotency key.
     /// Returns a 400 result when the header is missing or malformed.
     /// </summary>
-    private BadRequestObjectResult? ValidateIdempotencyKey()
+    private BadRequestObjectResult? ValidateIdempotencyKey(string? raw)
     {
-        if (!Request.Headers.TryGetValue(IdempotencyHeaderName, out var raw) ||
-            string.IsNullOrWhiteSpace(raw))
+        if (string.IsNullOrWhiteSpace(raw))
         {
             return new BadRequestObjectResult(
                 $"The {IdempotencyHeaderName} header is required for this operation.");
