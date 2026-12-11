@@ -1,0 +1,35 @@
+[
+  {
+    "id": "40000000-0000-0000-0000-000000000001",
+    "name": "Nile Star Trading",
+    "legalName": "Nile Star Trading LLC",
+    "taxNumber": "DEMO-TAX-001",
+    "email": "client.nilestar@finora.local",
+    "phoneNumber": "+201000000301",
+    "address": "New Cairo, Cairo, Egypt",
+    "industry": "Trading",
+    "isActive": true
+  },
+  {
+    "id": "40000000-0000-0000-0000-000000000002",
+    "name": "Cedar Valley Foods",
+    "legalName": "Cedar Valley Foods SAE",
+    "taxNumber": "DEMO-TAX-002",
+    "email": "client.cedarvalley@finora.local",
+    "phoneNumber": "+201000000302",
+    "address": "6th of October City, Giza, Egypt",
+    "industry": "Food and Beverage",
+    "isActive": true
+  },
+  {
+    "id": "40000000-0000-0000-0000-000000000003",
+    "name": "Pioneer Medical Supplies",
+    "legalName": "Pioneer Medical Supplies LLC",
+    "taxNumber": "DEMO-TAX-003",
+    "email": "client.pioneer@finora.local",
+    "phoneNumber": "+201000000303",
+    "address": "Nasr City, Cairo, Egypt",
+    "industry": "Healthcare",
+    "isActive": true
+  }
+]
