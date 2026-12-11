@@ -71,6 +71,7 @@ public sealed class PaymentServices : IPaymentServices
 
         var payment = new Payment
         {
+            PaymentReference = CreatePaymentReference(),
             InvoiceId = invoice.Id,
             Amount = dto.Amount,
             PaymentDate = dto.PaymentDate.ToDateTime(TimeOnly.MinValue),
@@ -190,6 +191,7 @@ public sealed class PaymentServices : IPaymentServices
         // undone and is excluded from balance sums.
         var reversal = new Payment
         {
+            PaymentReference = CreatePaymentReference(),
             InvoiceId = invoice.Id,
             Amount = original.Amount,
             PaymentDate = reversalDate.ToDateTime(TimeOnly.MinValue),
@@ -385,4 +387,7 @@ public sealed class PaymentServices : IPaymentServices
 
     private static string? NormalizeOptionalText(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string CreatePaymentReference() =>
+        $"PAY-{DateTime.UtcNow:yyyyMMddHHmmssfff}-{Guid.NewGuid():N}";
 }
