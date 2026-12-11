@@ -242,6 +242,7 @@ FINORA/
 
 ## Documentation
 
+- [FINORA Graduation Project — Notion Workspace](https://real-count-d9a.notion.site/FINORA-Graduation-Project-42ff4275510c800ebedfd56c39c7a7db)
 - [Business Requirements Document](Documentation/01-Requirements/FINORA%20Business%20Requirements%20Document.md)
 - [Software Requirements Specification](Documentation/01-Requirements/FINORA%20Software%20Requirements%20Specification%20%28SRS%29.md)
 - [System Architecture](Documentation/02-Architecture/System-Architecture.md)
