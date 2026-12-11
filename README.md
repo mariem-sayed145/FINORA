@@ -9,6 +9,14 @@
   <img src="Documentation/Presentation/Finora.png" alt="FINORA project cover" width="900" />
 </p>
 
+<h2 align="center" style="color: #fcfcffff;"> Project Infographics</h2>
+<p align="center"><img src="Documentation/FINORA-Roadmap-Infographic.svg" alt="FINORA project roadmap" width="100%" /></p>
+
+<h2 align="center" style="color: #fcfcffff;"> Dashboard</h2>
+<p align="center"><img src="Documentation/Presentation/dashboard.png" alt="Dashboard" width="100%" /></p>
+
+<h2 align="center" style="color: #fcfcffff;"> AI Analysis For FINORA</h2>
+<p align="center"><img src="Documentation/Presentation/AI-Analysis-For-FINORA.png" alt="FINORA AI Analysis" width="100%" /></p>
 FINORA brings customer management, service delivery, billing, accounting, and reporting into one connected workflow. The project is built as a Clean Architecture solution with an ASP.NET Core API, a React frontend, SQL Server persistence, real-time notifications, and advisory AI features powered by Google Gemini.
 
 > FINORA is a working project implementation. Market demand, commercial viability, production readiness, and customer outcomes have not been validated through a customer pilot.
@@ -254,4 +262,4 @@ FINORA/
 | Maryam Mohamed Sabry | Team Member |
 | Sohaib Mohamed Kotb | Team Member |
 
-<p align="center"><img src="Documentation/FINORA-Roadmap-Infographic.svg" alt="FINORA project roadmap" width="100%" /></p>
+
